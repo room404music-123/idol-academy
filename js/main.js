@@ -7,7 +7,7 @@ const idolSaveKey = idol => SAVE_KEY + '-idol-' + idol;
 const SOUND_KEY = 'etoile-academy-sfx';
 const FAIRY_META_KEY = SAVE_KEY + '-fairy-meta';
 const DAILY_RIVAL_TARGETS = [76,80,84,88,92,96,100];
-const FESTIVAL_RIVAL_TARGET = 265;
+const FESTIVAL_RIVAL_TARGET = 295;
 const LIVE_TURN_TYPES = ['vocal','dance','charm'];
 const LIVE_TURN_LABELS = {vocal:'ボーカル',dance:'ダンス',charm:'ビジュアル'};
 const HOME_IDOL_KEY = SAVE_KEY + '-home-idol';
