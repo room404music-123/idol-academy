@@ -5,8 +5,15 @@ const SAVE_KEY = 'etoile-academy-rebuild-save-v1';
 const ACTIVE_IDOL_KEY = SAVE_KEY + '-active-idol';
 const idolSaveKey = idol => SAVE_KEY + '-idol-' + idol;
 const SOUND_KEY = 'etoile-academy-sfx';
+const FAIRY_META_KEY = SAVE_KEY + '-fairy-meta';
+const DAILY_RIVAL_TARGETS = [76,80,84,88,92,96,100];
+const FESTIVAL_RIVAL_TARGET = 265;
+const LIVE_TURN_TYPES = ['vocal','dance','charm'];
+const LIVE_TURN_LABELS = {vocal:'ボーカル',dance:'ダンス',charm:'ビジュアル'};
 const HOME_IDOL_KEY = SAVE_KEY + '-home-idol';
 let preparation = { idol: 'mirai', item: 'vocal', costume: 'uniform' };
+function getFairyMeta(){try{const raw=JSON.parse(localStorage.getItem(FAIRY_META_KEY)||'{}');const xp=Math.max(0,Number(raw.xp)||0);return {xp,level:Math.max(1,Math.min(30,1+Math.floor(xp/50))) };}catch(e){return {xp:0,level:1};}}
+function saveFairyMeta(meta){const xp=Math.max(0,Number(meta?.xp)||0);const value={xp,level:Math.max(1,Math.min(30,1+Math.floor(xp/50)))};try{localStorage.setItem(FAIRY_META_KEY,JSON.stringify(value));}catch(e){}return value;}
 const idols = {
  mirai:{name:'星降 未来',emoji:'🍒',grade:1,unit:'トリコロール・パレット',song:'歌',costume:'淡恋チェリー',role:'明るく自然体で親しみやすい。責任感が強く、期待に応えようと頑張るアイドル。',special:'vocal',voice:'「私にできることなら、なんでも頑張るよ！」'},
  reika:{name:'如月 麗華',emoji:'🦋',grade:1,unit:'トリコロール・パレット',song:'表現',costume:'蝶の舞',role:'真面目で素直。向上心があり、丁寧で落ち着いた話し方をするアイドル。',special:'charm',voice:'「まだ自信はありません。でも、挑戦してみたいんです。」'},
@@ -54,16 +61,17 @@ let pendingEvent = null;
 let battle = null;
 let toastTimer;
 function freshState(name='ルミ', idol='mirai') {
- const stats={vocal:12,dance:12,charm:12,bond:10};
+ const fairyMeta=getFairyMeta(),fairyBonus=fairyMeta.level-1;
+ const stats={vocal:12+fairyBonus,dance:12+fairyBonus,charm:12+fairyBonus,bond:10};
  const starter=initialCostumeByIdol[idol]||'starter-mirai';
- const fresh={name:name||'ルミ',idol,fairyName:name||'ルミ',prologueSeen:false,productionActive:false,stamina:3,staminaUpdatedAt:Date.now(),day:1,stats,fans:0,jewels:100,money:500,tickets:1,costumeCoins:0,costumeSkillLevels:{uniform:0,[starter]:0},lessonLevels:{vocal:1,dance:1,charm:1},exLessonLevel:0,costumeLevels:{uniform:0,[starter]:0},runCount:0,actions:4,doneActions:[],sessionStarted:false,lessonIndex:0,lessonPhase:'lesson',lessonSchedule:[],supportHand:[],storyIndex:0,storySeen:[],logs:[],eventDays:[],closet:['uniform'],equipped:'uniform',pendingStarter:starter,ending:false,won:false,liveAttempted:false,liveScore:0,sfx:localStorage.getItem(SOUND_KEY)!=='off'};
+ const fresh={name:name||'ルミ',idol,fairyName:name||'ルミ',fairyLevel:fairyMeta.level,fairyXp:fairyMeta.xp,skillUses:{reika:0},prologueSeen:false,productionActive:false,stamina:3,staminaUpdatedAt:Date.now(),day:1,stats,fans:0,jewels:100,money:500,tickets:1,costumeCoins:0,costumeSkillLevels:{uniform:0,[starter]:0},lessonLevels:{vocal:1,dance:1,charm:1},exLessonLevel:0,costumeLevels:{uniform:0,[starter]:0},runCount:0,actions:4,doneActions:[],sessionStarted:false,lessonIndex:0,lessonPhase:'lesson',lessonSchedule:[],supportHand:[],storyIndex:0,storySeen:[],logs:[],eventDays:[],closet:['uniform'],equipped:'uniform',pendingStarter:starter,ending:false,won:false,liveAttempted:false,liveScore:0,sfx:localStorage.getItem(SOUND_KEY)!=='off'};
  prepareLessonDay(fresh);return fresh;
 }
-function loadState(){try{const activeIdol=localStorage.getItem(ACTIVE_IDOL_KEY);const raw=developerMode?localStorage.getItem(DEV_SAVE_KEY):((activeIdol&&localStorage.getItem(idolSaveKey(activeIdol)))||localStorage.getItem(SAVE_KEY));if(!raw)return null;const s=JSON.parse(raw);if(!s||!s.stats||!Number.isFinite(s.day))return null;if(s.idol==='meru')s.idol='reika';if(s.idol==='setsuna')s.idol='komugi';if(!idols[s.idol])s.idol='mirai';s.closet=Array.isArray(s.closet)?s.closet:['uniform'];const starter=initialCostumeByIdol[s.idol]||'starter-mirai';s.closet=Array.isArray(s.closet)?s.closet.filter(id=>costumes.some(c=>c.id===id)):['uniform'];if(!s.equipped||!s.closet.includes(s.equipped))s.equipped='uniform';s.costumeLevels=s.costumeLevels||{uniform:0};if(!(starter in s.costumeLevels))s.costumeLevels[starter]=0;s.costumeCoins=Number.isFinite(s.costumeCoins)?Math.max(0,s.costumeCoins):0;s.costumeSkillLevels=s.costumeSkillLevels&&typeof s.costumeSkillLevels==='object'?s.costumeSkillLevels:{};Object.values(initialCostumeByIdol).forEach(id=>{if(!Number.isFinite(s.costumeSkillLevels[id]))s.costumeSkillLevels[id]=0;});if(!Number.isFinite(s.costumeSkillLevels.uniform))s.costumeSkillLevels.uniform=0;s.money=Number.isFinite(s.money)?s.money:500;s.tickets=Number.isFinite(s.tickets)?s.tickets:1;s.fairyName=typeof s.fairyName==='string'&&s.fairyName?s.fairyName:(s.name||'ルミ');s.name=s.fairyName;s.prologueSeen=!!s.prologueSeen;s.productionActive=!!s.productionActive;s.stamina=Number.isFinite(s.stamina)?Math.max(0,Math.min(3,s.stamina)):3;s.staminaUpdatedAt=Number.isFinite(s.staminaUpdatedAt)?s.staminaUpdatedAt:Date.now();s.lessonLevels=s.lessonLevels||{vocal:1,dance:1,charm:1};if(!Array.isArray(s.lessonSchedule)||s.lessonSchedule.length!==4){prepareLessonDay(s);}else{s.lessonIndex=Math.max(0,Math.min(4,Number(s.lessonIndex)||0));s.lessonPhase=s.lessonPhase==='support'?'support':(s.lessonIndex>=4?'complete':'lesson');s.supportHand=Array.isArray(s.supportHand)?s.supportHand:[];s.actions=Math.max(0,4-s.lessonIndex);}s.exLessonLevel=Number.isFinite(s.exLessonLevel)?Math.max(0,Math.min(10,s.exLessonLevel)):0;s.costumeLevels=s.costumeLevels||{uniform:0};s.runCount=Number.isFinite(s.runCount)?s.runCount:0;s.lifetimeFans=Number.isFinite(s.lifetimeFans)?s.lifetimeFans:s.fans||0;return s;}catch(e){return null;}}
+function loadState(){try{const activeIdol=localStorage.getItem(ACTIVE_IDOL_KEY);const raw=developerMode?localStorage.getItem(DEV_SAVE_KEY):((activeIdol&&localStorage.getItem(idolSaveKey(activeIdol)))||localStorage.getItem(SAVE_KEY));if(!raw)return null;const s=JSON.parse(raw);if(!s||!s.stats||!Number.isFinite(s.day))return null;if(s.idol==='meru')s.idol='reika';if(s.idol==='setsuna')s.idol='komugi';if(!idols[s.idol])s.idol='mirai';s.closet=Array.isArray(s.closet)?s.closet:['uniform'];const starter=initialCostumeByIdol[s.idol]||'starter-mirai';s.closet=Array.isArray(s.closet)?s.closet.filter(id=>costumes.some(c=>c.id===id)):['uniform'];if(!s.equipped||!s.closet.includes(s.equipped))s.equipped='uniform';s.costumeLevels=s.costumeLevels||{uniform:0};if(!(starter in s.costumeLevels))s.costumeLevels[starter]=0;s.costumeCoins=Number.isFinite(s.costumeCoins)?Math.max(0,s.costumeCoins):0;s.costumeSkillLevels=s.costumeSkillLevels&&typeof s.costumeSkillLevels==='object'?s.costumeSkillLevels:{};Object.values(initialCostumeByIdol).forEach(id=>{if(!Number.isFinite(s.costumeSkillLevels[id]))s.costumeSkillLevels[id]=0;});if(!Number.isFinite(s.costumeSkillLevels.uniform))s.costumeSkillLevels.uniform=0;s.money=Number.isFinite(s.money)?s.money:500;s.tickets=Number.isFinite(s.tickets)?s.tickets:1;s.fairyName=typeof s.fairyName==='string'&&s.fairyName?s.fairyName:(s.name||'ルミ');s.name=s.fairyName;s.prologueSeen=!!s.prologueSeen;s.productionActive=!!s.productionActive;s.stamina=Number.isFinite(s.stamina)?Math.max(0,Math.min(3,s.stamina)):3;s.staminaUpdatedAt=Number.isFinite(s.staminaUpdatedAt)?s.staminaUpdatedAt:Date.now();s.lessonLevels=s.lessonLevels||{vocal:1,dance:1,charm:1};if(!Array.isArray(s.lessonSchedule)||s.lessonSchedule.length!==4){prepareLessonDay(s);}else{s.lessonIndex=Math.max(0,Math.min(4,Number(s.lessonIndex)||0));s.lessonPhase=s.lessonPhase==='support'?'support':(s.lessonIndex>=4?'complete':'lesson');s.supportHand=Array.isArray(s.supportHand)?s.supportHand:[];s.actions=Math.max(0,4-s.lessonIndex);}s.exLessonLevel=Number.isFinite(s.exLessonLevel)?Math.max(0,Math.min(10,s.exLessonLevel)):0;s.costumeLevels=s.costumeLevels||{uniform:0};s.runCount=Number.isFinite(s.runCount)?s.runCount:0;s.lifetimeFans=Number.isFinite(s.lifetimeFans)?s.lifetimeFans:s.fans||0;s.skillUses=s.skillUses&&typeof s.skillUses==='object'?s.skillUses:{reika:0};s.skillUses.reika=Math.max(0,Number(s.skillUses.reika)||0);const fairyMeta=getFairyMeta();s.fairyLevel=fairyMeta.level;s.fairyXp=fairyMeta.xp;return s;}catch(e){return null;}}
 const STAMINA_MAX=3, STAMINA_INTERVAL=30*60*1000;
 function recoverStamina(){if(!state)return;const now=Date.now();state.stamina=Math.max(0,Math.min(STAMINA_MAX,Number(state.stamina)||0));state.staminaUpdatedAt=Number(state.staminaUpdatedAt)||now;if(state.stamina<STAMINA_MAX){const recovered=Math.floor((now-state.staminaUpdatedAt)/STAMINA_INTERVAL);if(recovered>0){state.stamina=Math.min(STAMINA_MAX,state.stamina+recovered);state.staminaUpdatedAt=state.stamina>=STAMINA_MAX?now:state.staminaUpdatedAt+recovered*STAMINA_INTERVAL;}}else state.staminaUpdatedAt=now;}
 function staminaLabel(){recoverStamina();if(state.stamina>=STAMINA_MAX)return '全回復';const mins=Math.max(0,Math.ceil((STAMINA_INTERVAL-(Date.now()-state.staminaUpdatedAt))/60000));return '次の回復まで '+Math.floor(mins/60)+'時間'+String(mins%60).padStart(2,'0')+'分';}
-function save(){try{if(state&&state.idol){if(developerMode){localStorage.setItem(DEV_SAVE_KEY,JSON.stringify(state));}else{localStorage.setItem(SAVE_KEY,JSON.stringify(state));localStorage.setItem(idolSaveKey(state.idol),JSON.stringify(state));localStorage.setItem(ACTIVE_IDOL_KEY,state.idol);}}}catch(e){}}
+function save(){try{if(state&&state.idol){const fairyMeta=getFairyMeta();state.fairyLevel=fairyMeta.level;state.fairyXp=fairyMeta.xp;if(developerMode){localStorage.setItem(DEV_SAVE_KEY,JSON.stringify(state));}else{localStorage.setItem(SAVE_KEY,JSON.stringify(state));localStorage.setItem(idolSaveKey(state.idol),JSON.stringify(state));localStorage.setItem(ACTIVE_IDOL_KEY,state.idol);}}}catch(e){}}
 
 const prologuePages = {
  mirai:[
@@ -255,14 +263,11 @@ function lessonDecision(key){
  const labels={vocal:'ボーカル',dance:'ダンス',charm:'表現力'};
  return {current,room,bond,bondGain,potential,bondStatus,scoreFocusLabel:labels[stats[0][0]],scoreWeakLabel:labels[stats[2][0]]};
 }
-function festivalRivalBase(liveScore){
- const avgPower=(state.stats.vocal+state.stats.dance+state.stats.charm)/3,costume=costumes.find(x=>x.id===state.equipped);
- return 208+avgPower*.18+state.fans*.10+(liveScore||0)*.25+state.stats.bond*.12+Math.max(0,state.stats.bond-60)*.16+(costume?.bonus||0)*1.8;
-}
-function festivalRivalRange(liveScore){const base=festivalRivalBase(liveScore);return {min:Math.floor(base),max:Math.ceil(base+35)};}
+function festivalRivalBase(){return FESTIVAL_RIVAL_TARGET;}
+function festivalRivalRange(){return {min:FESTIVAL_RIVAL_TARGET,max:FESTIVAL_RIVAL_TARGET};}
 function projectedFestivalLiveScore(){
  const avgPower=(state.stats.vocal+state.stats.dance+state.stats.charm)/3,costume=costumes.find(x=>x.id===state.equipped);
- return Math.round((10.5+avgPower*.42+Math.floor(state.stats.bond*.12)+(costume?.bonus||0))*3+6.5);
+ return Math.round((10.5+avgPower*.42+Math.floor(state.stats.bond*.12)+(costume?.bonus||0))*3+6.5+(getFairyMeta().level-1)*3);
 }
 function renderPlan(){
  if(!state.productionActive){$('screen-plan').innerHTML='<div class="empty-state">アイドルの活動を始めると、ここでレッスンが始まるよ。</div>';return;}
@@ -287,18 +292,20 @@ function renderStory(){
  const episodeTitles=['「センターに立ちたい」','「勝ちたい理由」','「うまくいかない日」','「ライバルの涙」','「最後の作戦会議」'];
  $('screen-story').innerHTML='<div class="section-head"><div class="eyebrow">STORY MODE · '+s.label+'</div><h2>学園フェスまでの7日間</h2><p>読み終えたエピソードも、いつでも選んで読み直せるよ。</p></div><div class="episode-archive"><button class="secondary wide" data-read-prologue>✦ プロローグを読み直す</button><div class="eyebrow">EPISODE ARCHIVE · 読み直す</div><div class="choice-stack episode-archive-list">'+episodeTitles.map((title,i)=>'<button class="choice-btn" data-read-story="'+i+'">'+(state.storySeen.includes(i)?'✓ ':'')+'EP '+String(i+1).padStart(2,'0')+'　'+title+(i===state.storyIndex?'　◀':'')+'</button>').join('')+'</div></div><div class="story-layout"><div class="story-stage"><div class="scene-label">'+s.label+'</div><h2>'+s.title+'</h2><p>'+esc(s.body)+'</p>'+(already?'<div class="notice">読了済みエピソード（選択結果は保存されています）。何度でも読み直せるよ。</div>':'<div class="choice-stack">'+s.choices.map((c,i)=>'<button class="choice-btn" data-story-choice="'+i+'">'+['A','B','C'][i]+'　'+c[0]+'</button>').join('')+'</div>')+(state.storyIndex<4?'<button class="secondary wide" data-next-story>次のエピソードへ →</button>':'<div class="notice">フェス本番が近い。最後の準備をしよう。</div>')+'</div><aside class="story-side"><div class="cast-big">'+idolPortrait(state.idol)+'</div><strong>'+esc(idols[state.idol].name)+'</strong><p>'+esc(idols[state.idol].role)+'</p><div class="eyebrow">YOUR CHOICES</div><div class="log-list">'+(state.storySeen.length?state.storySeen.map(i=>'<div class="log-item"><span>✦</span><div>エピソード '+(i+1)+' をクリア</div></div>').join(''):'<div class="empty-state">まだ選択していないよ。</div>')+'</div></aside></div>';
 }
-function renderLive(){if(!state.productionActive){$('screen-live').innerHTML='<div class="empty-state">活動開始後にオーディションへ挑戦できるよ。</div>';return;}
+function renderLive(){
+ if(!state.productionActive){$('screen-live').innerHTML='<div class="empty-state">活動開始後にオーディションへ挑戦できるよ。</div>';return;}
  const live=$('screen-live');
  if(!battle&&!state.ending&&state.actions>0){live.innerHTML='<div class="empty-state">今日の4回のレッスンを終えると、オーディションに参加できるよ。<br>残りレッスン：'+state.actions+'回</div>';return;}
  if(battle&&!battle.finished){
-  live.innerHTML='<div class="production-heading"><div class="section-head"><div class="eyebrow">AUDITION BATTLE · TURN '+(battle.turn+1)+' / 3</div><h2>カードを選んで、ステージを制せ！</h2><p>ターンごとに得意分野を活かそう。能力値に加えて、同じタイプを連続で出すとコンボボーナス！</p></div><div class="live-stage"><div class="eyebrow">LIVE BATTLE · VS RINNE</div><h2>スポットライトは、誰のもの？</h2><p>3ターンの合計スコアで勝負。衣装ボーナスも発動するよ。</p><div class="live-metrics"><div class="live-metric"><small>あなた</small><strong>'+battle.player+'</strong></div><div class="live-metric"><small>凛音</small><strong>'+battle.rival+'</strong></div><div class="live-metric"><small>コンボ</small><strong>'+battle.combo+'x</strong></div></div><div class="performance-options">'+battle.hand.map((c,i)=>'<button class="performance-card" data-play-card="'+i+'"><span class="picon">'+c.icon+'</span><strong>'+c.name+'</strong><small>'+c.typeName+' · 基礎 '+c.base+'pt<br>'+c.desc+'</small></button>').join('')+'</div><div class="live-log" id="battleLog">'+esc(battle.log||'手札から1枚選ぼう。')+'</div>'+(battle.waiting?'<button class="primary wide" data-next-turn>次のターンへ →</button>':'')+'</div><button class="secondary production-menu-button" data-open-production-menu>メニュー ☰</button></div>';
+  const turnLabel=LIVE_TURN_LABELS[battle.turnType]||'ライブ';
+  live.innerHTML='<div class="production-heading"><div class="section-head"><div class="eyebrow">AUDITION BATTLE · TURN '+(battle.turn+1)+' / 3</div><h2>'+turnLabel+'ターン</h2><p>手札は全分野からランダム。ターンの分野に関係なく、好きなカードを選べるよ。'+(battle.maxPlaysThisTurn>1?'このターンは2枚使える！':'')+'</p></div><div class="live-stage"><div class="eyebrow">LIVE BATTLE · VS RINNE</div><h2>スポットライトは、誰のもの？</h2><p>3ターンの合計スコアで勝負。ライバルのスコアは日ごとに固定。</p><div class="live-metrics"><div class="live-metric"><small>あなた</small><strong>'+battle.player+'</strong></div><div class="live-metric"><small>凛音</small><strong>'+battle.rival+'</strong></div><div class="live-metric"><small>コンボ</small><strong>'+battle.combo+'x</strong></div></div><div class="performance-options">'+battle.hand.map((c,i)=>'<button class="performance-card" data-play-card="'+i+'"><span class="picon">'+c.icon+'</span><strong>'+c.name+'</strong><small>'+statName(c.type)+' · 基礎 '+c.base+'pt<br>'+c.desc+'</small></button>').join('')+'</div><div class="live-log" id="battleLog">'+esc(battle.log||'手札から1枚選ぼう。')+'</div>'+(battle.waiting?'<button class="primary wide" data-next-turn>'+(battle.turn>=2?'結果を見る →':'次のターンへ →')+'</button>':'')+'</div><button class="secondary production-menu-button" data-open-production-menu>メニュー ☰</button></div>';
   return;
  }
  if(battle&&battle.finished){
-  live.innerHTML='<div class="section-head"><div class="eyebrow">AUDITION RESULT</div><h2>ステージの結果</h2></div><div class="ending-card"><div class="end-icon">'+(battle.won?'🏆':'✨')+'</div><h2>'+(battle.won?'勝利！あなたたちのステージ！':'惜敗。でも、ここから強くなる。')+'</h2><p>最終スコア '+battle.player+' 対 '+battle.rival+'<br>ファン +'+battle.rewardFans+' · ジュエル +'+battle.rewardJewels+(battle.won?' · 絆 +3':' · 絆 +1')+'</p>'+(state.day>=7?(()=>{const range=festivalRivalRange(state.liveScore);return '<div class="notice festival-estimate"><strong>学園フェス・ライバル目安</strong><p>'+range.min+'〜'+range.max+' pt</p><small>この範囲からランダムに決まるよ。</small></div>';})():'')+(state.actions<=0&&!state.ending?(state.day>=7?'<button class="primary wide" data-festival-ending>最終オーディションの結果をフェス結果へ →</button>':'<button class="secondary wide" data-next-day>休んで次の日へ →</button>'):'')+'</div>';
+  live.innerHTML='<div class="section-head"><div class="eyebrow">AUDITION RESULT</div><h2>ステージの結果</h2></div><div class="ending-card"><div class="end-icon">'+(battle.won?'🏆':'✨')+'</div><h2>'+(battle.won?'勝利！あなたたちのステージ！':'惜敗。でも、ここから強くなる。')+'</h2><p>最終スコア '+battle.player+' 対 '+battle.rival+'<br>ファン +'+battle.rewardFans+' · ジュエル +'+battle.rewardJewels+(battle.won?' · 絆 +3':' · 絆 +1')+'</p>'+(state.day>=7?(()=>{const range=festivalRivalRange();return '<div class="notice festival-estimate"><strong>学園フェス・ライバル</strong><p>'+range.min+' pt</p><small>ライバルの強さは固定。能力や衣装では変化しないよ。</small></div>';})():'')+(state.actions<=0&&!state.ending?(state.day>=7?'<button class="primary wide" data-festival-ending>最終オーディションの結果をフェス結果へ →</button>':'<button class="secondary wide" data-next-day>休んで次の日へ →</button>'):'')+'</div>';
   return;
  }
- live.innerHTML='<div class="section-head"><div class="eyebrow">AUDITION BATTLE · LIVE PERFORMANCE</div><h2>'+(state.ending?'学園フェスの結果':'オーディションに挑戦')+'</h2><p>能力と選択がスコアに反映される、3ターンの戦略バトル。勝てばファンとジュエルを獲得できる。</p></div><div class="live-stage"><div class="eyebrow">LIVE BATTLE · VS RINNE</div><h2>'+(state.day>=7?'学園フェス本番！':'校内オーディション')+'</h2><p>'+(state.day>=7?'7日間の努力を、最後のステージにぶつけよう。':'本番に向けて今の実力を試そう。')+' ライブ参加は1日1回。参加費は'+(state.day>=7?'無料（最終オーディション）':'💎10')+'。</p><div class="live-metrics"><div class="live-metric"><small>歌唱力</small><strong>'+state.stats.vocal+'</strong></div><div class="live-metric"><small>ダンス</small><strong>'+state.stats.dance+'</strong></div><div class="live-metric"><small>表現力</small><strong>'+state.stats.charm+'</strong></div></div><div class="live-log">相棒：'+esc(idols[state.idol].name)+' · 衣装：'+esc(costumes.find(c=>c.id===state.equipped)?.name||'はじまりの制服')+'<br>得意タイプのカードを選ぶと、スコアが大きく伸びる。</div><button class="primary wide" data-start-live '+(state.liveAttempted||(state.day<7&&state.jewels<10)?'disabled':'')+'>'+(state.liveAttempted?'今日は挑戦済み':state.day>=7?'最終オーディションに参加する（無料）':'オーディションに参加する　💎10 →')+'</button>'+(state.day<7&&state.jewels<10?'<p class="notice">ジュエルが足りないよ。イベントなどで獲得しよう。</p>':'')+'</div>';
+ live.innerHTML='<div class="section-head"><div class="eyebrow">AUDITION BATTLE · LIVE PERFORMANCE</div><h2>'+(state.ending?'学園フェスの結果':'オーディションに挑戦')+'</h2><p>能力と選択がスコアに反映される、3ターンの戦略バトル。勝てばファンとジュエルを獲得できる。</p></div><div class="live-stage"><div class="eyebrow">LIVE BATTLE · VS RINNE</div><h2>'+(state.day>=7?'学園フェス本番！':'校内オーディション')+'</h2><p>'+(state.day>=7?'7日間の努力を、最後のステージにぶつけよう。':'本番に向けて今の実力を試そう。')+' ライブ参加は1日1回。参加費は'+(state.day>=7?'無料（最終オーディション）':'💎10')+'。</p><div class="live-metrics"><div class="live-metric"><small>歌唱力</small><strong>'+state.stats.vocal+'</strong></div><div class="live-metric"><small>ダンス</small><strong>'+state.stats.dance+'</strong></div><div class="live-metric"><small>表現力</small><strong>'+state.stats.charm+'</strong></div></div><div class="live-log">相棒：'+esc(idols[state.idol].name)+' · 衣装：'+esc(costumes.find(c=>c.id===state.equipped)?.name||'はじまりの制服')+'<br>ターンはボーカル→ダンス→ビジュアル。手札は毎回、全分野からランダムに3枚。</div><button class="primary wide" data-start-live '+(state.liveAttempted||(state.day<7&&state.jewels<10)?'disabled':'')+'>'+(state.liveAttempted?'今日は挑戦済み':state.day>=7?'最終オーディションに参加する（無料）':'オーディションに参加する　💎10 →')+'</button>'+(state.day<7&&state.jewels<10?'<p class="notice">ジュエルが足りないよ。イベントなどで獲得しよう。</p>':'')+'</div>';
 }
 function renderUpgrade(){if(!state.productionActive){$('screen-upgrade').innerHTML='<div class="empty-state">活動開始後に利用できるよ。</div>';return;}
  const levels=state.lessonLevels||{vocal:1,dance:1,charm:1};
@@ -329,11 +336,15 @@ function renderGacha(){
 function costumeSkillInfo(costume){
  const level=Math.max(0,Math.min(10,Number((state.costumeSkillLevels||{})[costume.id])||0));
  const special={
-  'starter-mirai':{type:'vocal',label:'ボーカル',description:'ボーカルのスキルカードの獲得ポイントが上昇'} ,
-  'starter-reika':{type:'charm',label:'ビジュアル',description:'ビジュアルのスキルカードの獲得ポイントが上昇'} ,
-  'starter-komugi':{type:'dance',label:'ダンス',description:'ダンスのスキルカードの獲得ポイントが上昇'}
+  'starter-mirai':{type:'vocal',label:'ボーカル',description:'ボーカル系カードの獲得ポイント +5'},
+  'starter-reika':{type:'charm',label:'ビジュアル',description:'ビジュアルターンに「完璧主義」を生成（1周最大2回）'},
+  'starter-komugi':{type:'dance',label:'ダンス',description:'毎ターン、ダンス系カードの獲得ポイント +2。最終ターンはさらに +2'}
  }[costume.id];
- return special?{level,max:10,special:true,label:special.label,description:special.description,multiplier:1+level*.05,next:'最大Lv.10で1.5倍'}:{level,max:10,special:false,label:'衣装ボーナス',description:'ライブで獲得するポイントに加算',bonus:costume.bonus+level*2,next:'強化1回につきボーナス +2'};
+ if(special){
+  const bonus=special.type==='vocal'?5+level:special.type==='dance'?2+level:20+level;
+  return {level,max:10,special:true,label:special.label,description:special.description,bonus,next:'スキル強化で効果が上昇'};
+ }
+ return {level,max:10,special:false,label:'衣装ボーナス',description:'ライブで獲得するポイントに加算',bonus:costume.bonus+level*2,next:'強化1回につきボーナス +2'};
 }
 function renderCloset(){
  state.costumeCoins=Number(state.costumeCoins)||0;
@@ -347,7 +358,7 @@ function renderCloset(){
   return costumes.indexOf(a)-costumes.indexOf(b);
  });
  const sortButton=(value,label)=>'<button type="button" class="'+(closetSort===value?'primary':'secondary')+'" data-closet-sort="'+value+'">'+label+'</button>';
- $('screen-closet').innerHTML='<div class="section-head"><div class="eyebrow">COSTUME COLLECTION</div><h2>衣装ルーム</h2><p>衣装のスキルを強化しよう。着用する衣装は活動開始前の準備画面で選べるよ。</p></div><div class="section-title"><h3>衣装コイン　'+state.costumeCoins+' 枚</h3></div><div class="closet-sort-controls"><span class="subcopy">並び替え：</span>'+sortButton('default','初期順')+sortButton('rarity','レア度順')+sortButton('name','名前順')+sortButton('level','スキルLv順')+'</div><div class="closet-grid">'+sorted.map(c=>{const skill=costumeSkillInfo(c);const cost=10+skill.level*5;const effect=skill.special?skill.label+'カード '+skill.multiplier.toFixed(2)+'倍（最大1.50倍）':'現在の衣装ボーナス +'+skill.bonus;return '<div class="costume-card '+(state.equipped===c.id?'equipped':'')+'"><div class="costume-art">'+c.emoji+'</div><span class="rarity">'+c.rarity+' · BONUS +'+c.bonus+'</span><h3>'+c.name+'</h3><p>'+c.desc+'</p><p class="subcopy">'+(state.equipped===c.id?'現在の育成で選択中':(c.owner?'アイドル固有衣装':'未装備'))+'</p><p class="subcopy">'+skill.description+'<br>'+effect+'<br>スキル Lv.'+skill.level+'/10</p><button class="primary" data-upgrade-costume-skill="'+c.id+'" '+(skill.level>=10||state.costumeCoins<cost?'disabled':'')+'>衣装スキル強化（コイン '+cost+'枚）</button></div>';}).join('')+'</div><div class="notice">アイドル固有衣装は、担当アイドルや着用状態に関係なく全員分表示・強化できるよ。固有SSRは対応するスキルカードのポイント倍率に加え、衣装ボーナス +7 も適用されるよ。</div>';
+ $('screen-closet').innerHTML='<div class="section-head"><div class="eyebrow">COSTUME COLLECTION</div><h2>衣装ルーム</h2><p>衣装のスキルを強化しよう。着用する衣装は活動開始前の準備画面で選べるよ。</p></div><div class="section-title"><h3>衣装コイン　'+state.costumeCoins+' 枚</h3></div><div class="closet-sort-controls"><span class="subcopy">並び替え：</span>'+sortButton('default','初期順')+sortButton('rarity','レア度順')+sortButton('name','名前順')+sortButton('level','スキルLv順')+'</div><div class="closet-grid">'+sorted.map(c=>{const skill=costumeSkillInfo(c);const cost=10+skill.level*5;const effect=skill.special?skill.label+'系カード '+(c.id==='starter-reika'?'完璧主義カード 基礎 '+skill.bonus+'pt': '獲得ポイント +'+skill.bonus):'現在の衣装ボーナス +'+skill.bonus;return '<div class="costume-card '+(state.equipped===c.id?'equipped':'')+'"><div class="costume-art">'+c.emoji+'</div><span class="rarity">'+c.rarity+' · BONUS +'+c.bonus+'</span><h3>'+c.name+'</h3><p>'+c.desc+'</p><p class="subcopy">'+(state.equipped===c.id?'現在の育成で選択中':(c.owner?'アイドル固有衣装':'未装備'))+'</p><p class="subcopy">'+skill.description+'<br>'+effect+'<br>スキル Lv.'+skill.level+'/10</p><button class="primary" data-upgrade-costume-skill="'+c.id+'" '+(skill.level>=10||state.costumeCoins<cost?'disabled':'')+'>衣装スキル強化（コイン '+cost+'枚）</button></div>';}).join('')+'</div><div class="notice">アイドル固有衣装は、担当アイドルや着用状態に関係なく全員分表示・強化できるよ。固有SSRは衣装ボーナス +7 に加えて、それぞれ固有スキルが発動するよ。</div>';
 }
 function totalPower(){return Math.round((state.stats.vocal+state.stats.dance+state.stats.charm)/3+state.stats.bond*.18);}
 function rivalPower(){return 25+Math.min(45,state.day*5);}
@@ -376,7 +387,19 @@ function useAction(approach='steady'){
 }
 function offerDayEnd(){if(state.ending||!state.productionActive)return;const existing=document.querySelector('#dayEndModal');if(existing)return;const finalDay=state.day>=7;const modal=document.createElement('div');modal.id='dayEndModal';modal.className='overlay show';const festivalGuide=finalDay?(()=>{const range=festivalRivalRange(projectedFestivalLiveScore());return '<div class="notice festival-estimate"><strong>学園フェス・ライバル目安</strong><p>'+range.min+'〜'+range.max+' pt 前後</p><small>最終オーディションのスコアで前後する予想値。ステージ終了後に更新されるよ。</small></div>';})():'';modal.innerHTML='<div class="modal event-modal"><div class="eyebrow">DAY '+state.day+' COMPLETE</div><div class="big-star">🌙</div><h2>'+(finalDay?'最終日！学園フェスに挑もう':'今日の活動、おつかれさま！')+'</h2><p class="modal-lead">'+(finalDay?'7日間の集大成。最終オーディションに必ず参加しよう。':'今日のレッスンは終了。オーディションに挑戦するか、休んで明日に進もう。')+'</p>'+festivalGuide+'<div class="choice-stack"><button class="primary" data-day-live>オーディションに挑戦する →</button>'+(finalDay?'':'<button class="secondary" data-next-day>休んで次の日へ →</button>')+'</div></div>';document.body.appendChild(modal);}
 function nextDay(){if(!state.productionActive)return;if(state.day>=7&&!state.liveAttempted){const m=$('dayEndModal');if(m)m.remove();showScreen('live');toast('最終オーディションに必ず参加してね！');return;}const m=$('dayEndModal');if(m)m.remove();if(state.day>=7){state.ending=true;save();showFestivalEnding();return;}state.day++;beginDay();}
-function showFestivalEnding(){state.productionActive=false;state.ending=true;const score=totalPower()+Math.floor(state.fans/10)+(state.liveScore||0);const avgPower=(state.stats.vocal+state.stats.dance+state.stats.charm)/3;const rival=festivalRivalBase(state.liveScore)+Math.random()*35;state.won=score>=rival;state.money=(state.money||0)+(state.won?500:250);state.tickets=(state.tickets||0)+(state.won?3:1);save();$('screen-home').innerHTML='<div class="eyebrow">FINAL CHAPTER · SCHOOL FESTIVAL</div><div class="ending-card"><div class="end-icon">'+(state.won?'🏆':'🌠')+'</div><h2>'+(state.won?'あなたたちが、学園の星になった！':'悔しさは、次のステージへの光。')+'</h2><p>7日間の努力、選んだ物語、仲間との絆。すべてを込めたステージの結果は……<br><strong>'+score+' pt vs '+rival+' pt</strong><br>'+(state.won?'観客の歓声が響き渡る。凛音は悔しそうに笑って、あなたに手を差し出した。「次は絶対に負けないから」':'凛音のステージには届かなかった。でも、相棒はあなたの手をぎゅっと握った。「ここで終わりじゃない。もう一度、挑戦しよう」')+'</p><div class="stats-grid">'+statusCard('vocal','♫')+statusCard('dance','♧')+statusCard('charm','✧')+statusCard('bond','♡')+'</div><div class="choice-stack"><button class="secondary" data-return-home>ホームへ戻る</button><button class="primary" data-restart>育成を引き継いで周回する ↻</button></div></div>';document.querySelectorAll('.screen').forEach(el=>{const active=el.id==='screen-home';el.classList.toggle('active',active);el.style.display=active?'block':'none';el.setAttribute('aria-hidden',String(!active));});document.querySelectorAll('[data-screen]').forEach(el=>{const active=el.dataset.screen==='home';el.classList.toggle('active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});toast(state.won?'フェス優勝！ おめでとう！':'フェス終了。次は別の選択を試してみよう。');sfx(state.won?'win':'event');}
+function showFestivalEnding(){
+ state.productionActive=false;state.ending=true;
+ const score=totalPower()+Math.floor(state.fans/10)+(state.liveScore||0);
+ const rival=FESTIVAL_RIVAL_TARGET;state.won=score>=rival;
+ state.money=(state.money||0)+(state.won?500:250);state.tickets=(state.tickets||0)+(state.won?3:1);
+ state.costumeCoins=(Number(state.costumeCoins)||0)+(state.won?20:5);
+ const meta=getFairyMeta(),updated=saveFairyMeta({xp:meta.xp+(state.won?100:50)});
+ state.fairyLevel=updated.level;state.fairyXp=updated.xp;save();
+ $('screen-home').innerHTML='<div class="eyebrow">FINAL CHAPTER · SCHOOL FESTIVAL</div><div class="ending-card"><div class="end-icon">'+(state.won?'🏆':'🌠')+'</div><h2>'+(state.won?'あなたたちが、学園の星になった！':'悔しさは、次のステージへの光。')+'</h2><p>7日間の努力、選んだ物語、仲間との絆。すべてを込めたステージの結果は……<br><strong>'+score+' pt vs '+rival+' pt</strong><br>'+(state.won?'観客の歓声が響き渡る。凛音は悔しそうに笑って、あなたに手を差し出した。「次は絶対に負けないから」':'凛音のステージには届かなかった。でも、相棒はあなたの手をぎゅっと握った。「ここで終わりじゃない。もう一度、挑戦しよう」')+'</p><div class="notice"><strong>妖精 Lv.'+updated.level+'</strong><p>フェス経験値 '+updated.xp+' EXP（'+(state.won?'+100':' +50')+'） · 衣装コイン +'+(state.won?20:5)+'</p><small>妖精Lvは全アイドルで共有。Lvが上がると、次の活動開始時の全能力とライブカードが強化されるよ。</small></div><div class="stats-grid">'+statusCard('vocal','♫')+statusCard('dance','♧')+statusCard('charm','✧')+statusCard('bond','♡')+'</div><div class="choice-stack"><button class="secondary" data-return-home>ホームへ戻る</button><button class="primary" data-restart>育成を引き継いで周回する ↻</button></div></div>';
+ document.querySelectorAll('.screen').forEach(el=>{const active=el.id==='screen-home';el.classList.toggle('active',active);el.style.display=active?'block':'none';el.setAttribute('aria-hidden',String(!active));});
+ document.querySelectorAll('[data-screen]').forEach(el=>{const active=el.dataset.screen==='home';el.classList.toggle('active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});
+ toast(state.won?'フェス優勝！ 妖精Lvと衣装コインを獲得！':'フェス終了。経験を持ち帰って、次の挑戦へ。');sfx(state.won?'win':'event');
+}
 const cardPool=[
  {name:'サビで勝負！',type:'vocal',icon:'🎤',base:12,desc:'歌唱力で観客をつかむ'},
  {name:'キレキレターン',type:'dance',icon:'💃',base:12,desc:'ダンスで魅せる'},
@@ -385,12 +408,75 @@ const cardPool=[
  {name:'フォーメーション',type:'dance',icon:'❖',base:9,desc:'息の合った動き'},
  {name:'ファンサービス',type:'charm',icon:'♡',base:9,desc:'観客の心をつかむ'}
 ];
-function drawHand(){return Array.from({length:3},()=>({...cardPool[Math.floor(Math.random()*cardPool.length)]}));}
-function startLive(){if(!state.productionActive){toast('活動を始めてね。');return;}if(!state.ending&&state.actions>0){toast('今日のスケジュールをすべて終えてから参加してね。');return;}if(state.ending){toast('フェス本番はホームから確認できるよ。');return;}if(state.liveAttempted){toast('今日はもうライブに挑戦したよ。');return;}if(state.day<7&&state.jewels<10){toast('ジュエルが足りないよ。');return;}if(state.day<7)state.jewels-=10;state.liveAttempted=true;missionProgress('live');battle={turn:0,player:0,rival:0,combo:0,lastType:null,hand:drawHand(),waiting:false,finished:false,won:false,log:'3枚のカードから1枚選ぼう。'};save();sfx('live');renderLive();}
-function playCard(i){if(!battle||battle.finished||battle.waiting)return;const c=battle.hand[i];if(!c)return;const stat=state.stats[c.type]||0;let points=c.base+Math.floor(stat*.42)+Math.floor(state.stats.bond*.12);const costume=costumes.find(x=>x.id===state.equipped);points+=(costume?.bonus||0);const skill=costume?costumeSkillInfo(costume):null;let comboText='';if(battle.lastType===c.type){const bonus=5+battle.combo*3;points+=bonus;battle.combo++;comboText=' コンボ +'+bonus+'pt！';}else if(battle.lastType){battle.combo=0;}if(skill?.special&&c.type===(costume.id==='starter-mirai'?'vocal':costume.id==='starter-reika'?'charm':'dance')){points=Math.round(points*skill.multiplier);comboText+=' 固有スキル '+skill.multiplier.toFixed(2)+'倍！';}else if(skill&&!skill.special){points+=skill.level*2;}battle.lastType=c.type;battle.player+=points;const avgPower=(state.stats.vocal+state.stats.dance+state.stats.charm)/3;const rival=Math.max(10,Math.round(10.5+avgPower*.42+state.stats.bond*.12+Math.max(0,state.stats.bond-60)*.16+(costume?.bonus||0)*.85+1.5+(state.day-1)*.25+(Math.random()*8-4)));battle.rival+=rival;battle.turn++;battle.waiting=battle.turn<3;battle.hand=battle.waiting?drawHand():[];battle.log=c.name+'！ '+points+'pt獲得。ライバル +'+rival+'pt。'+comboText;
- if(battle.turn>=3){battle.finished=true;battle.won=battle.player>=battle.rival;const fans=battle.won?25:10;const jewels=battle.won?30:20;state.fans+=fans;state.jewels+=jewels;state.money=(state.money||0)+(battle.won?180:100);state.tickets=(state.tickets||0)+(battle.won?2:1);state.stats.bond=clamp(state.stats.bond+(battle.won?3:1));state.liveScore=battle.player;state.liveRivalScore=battle.rival;battle.rewardFans=fans;battle.rewardJewels=jewels;addLog(battle.won?'🏆':'♫','ライブ結果：'+(battle.won?'勝利':'惜敗')+'。ファン +'+fans+'、ジュエル +'+jewels+'。');save();sfx(battle.won?'win':'event');}else{sfx('card');}
- battle.waiting=battle.turn<3;save();renderLive();$('jewelCount').textContent=state.jewels;$('fanCount').textContent=state.fans;}
-function finishCardTurn(){if(!battle||!battle.waiting)return;battle.waiting=false;renderLive();}
+function drawHand(turn=0){
+ const costume=costumes.find(x=>x.id===state.equipped),skill=costume?costumeSkillInfo(costume):null;
+ return Array.from({length:3},()=>{const c={...cardPool[Math.floor(Math.random()*cardPool.length)]};
+  if(costume?.id==='starter-komugi'&&c.type==='dance')c.base+=2+(skill?.level||0)+(turn===2?2:0);
+  return c;
+ });
+}
+function prepareBattleTurn(){
+ const type=LIVE_TURN_TYPES[battle.turn];battle.turnType=type;battle.playsThisTurn=0;battle.maxPlaysThisTurn=1;
+ battle.hand=drawHand(battle.turn);
+ if(type==='charm'&&state.equipped==='starter-reika'){
+  state.skillUses=state.skillUses||{reika:0};
+  if((state.skillUses.reika||0)<2){
+   const skill=costumeSkillInfo(costumes.find(x=>x.id==='starter-reika'));
+   battle.hand.push({name:'完璧主義',type:'charm',icon:'🦋',base:20+(skill.level||0),desc:'30%の確率で +10pt。使用すると、このターンにもう1枚使える。',special:'reika'});
+   battle.maxPlaysThisTurn=2;state.skillUses.reika=(state.skillUses.reika||0)+1;
+   battle.log='ビジュアルターン！「完璧主義」が手札に加わった。カードを2枚使えるよ。';
+  }else battle.log='ビジュアルターン！手札から自由に選ぼう。';
+ }else battle.log=LIVE_TURN_LABELS[type]+'ターン！全分野からランダムに引いた3枚から選ぼう。';
+}
+function startLive(){
+ if(!state.productionActive){toast('活動を始めてね。');return;}
+ if(!state.ending&&state.actions>0){toast('今日のスケジュールをすべて終えてから参加してね。');return;}
+ if(state.ending){toast('フェス本番はホームから確認できるよ。');return;}
+ if(state.liveAttempted){toast('今日はもうライブに挑戦したよ。');return;}
+ if(state.day<7&&state.jewels<10){toast('ジュエルが足りないよ。');return;}
+ if(state.day<7)state.jewels-=10;state.liveAttempted=true;missionProgress('live');
+ battle={turn:0,player:0,rival:0,combo:0,lastType:null,hand:[],waiting:false,finished:false,won:false,log:'3枚のカードから1枚選ぼう。'};
+ prepareBattleTurn();save();sfx('live');renderLive();
+}
+function playCard(i){
+ if(!battle||battle.finished||battle.waiting)return;
+ const c=battle.hand[i];if(!c)return;
+ const stat=state.stats[c.type]||0;let points=c.base+Math.floor(stat*.42)+Math.floor(state.stats.bond*.12);
+ const costume=costumes.find(x=>x.id===state.equipped),skill=costume?costumeSkillInfo(costume):null;
+ points+=(costume?.bonus||0);
+ const fairyBonus=Math.max(0,getFairyMeta().level-1);points+=fairyBonus;
+ let comboText='';
+ if(c.type==='vocal'&&costume?.id==='starter-mirai'){const bonus=5+(skill?.level||0);points+=bonus;comboText+=' 固有スキル +'+bonus+'pt！';}
+ if(c.special==='reika'&&Math.random()<.3){points+=10;comboText+=' 完璧主義が発動！ +10pt';}
+ if(battle.lastType===c.type){const bonus=5+battle.combo*3;points+=bonus;battle.combo++;comboText+=' コンボ +'+bonus+'pt！';}
+ else if(battle.lastType){battle.combo=0;}
+ battle.lastType=c.type;battle.player+=points;
+ if(battle.playsThisTurn===0){
+  const target=DAILY_RIVAL_TARGETS[Math.max(0,Math.min(6,state.day-1))];
+  const rival=Math.floor(target/3)+(battle.turn===2?target%3:0);
+  battle.rival+=rival;
+ }
+ battle.hand.splice(i,1);battle.playsThisTurn++;
+ battle.log=c.name+'！ '+points+'pt獲得。'+(comboText||'')+(battle.playsThisTurn<battle.maxPlaysThisTurn?' あと1枚カードを使えるよ。':'');
+ if(battle.playsThisTurn>=battle.maxPlaysThisTurn||!battle.hand.length){
+  battle.waiting=true;
+  if(battle.turn>=2){
+   battle.finished=true;battle.won=battle.player>=battle.rival;
+   const fans=battle.won?25:10,jewels=battle.won?30:20;
+   state.fans+=fans;state.jewels+=jewels;state.money=(state.money||0)+(battle.won?180:100);
+   state.tickets=(state.tickets||0)+(battle.won?2:1);state.stats.bond=clamp(state.stats.bond+(battle.won?3:1));
+   state.liveScore=battle.player;state.liveRivalScore=battle.rival;battle.rewardFans=fans;battle.rewardJewels=jewels;
+   addLog(battle.won?'🏆':'♫','ライブ結果：'+(battle.won?'勝利':'惜敗')+'。ファン +'+fans+'、ジュエル +'+jewels+'。');
+   save();sfx(battle.won?'win':'event');
+  }
+ }else{sfx('card');}
+ save();renderLive();$('jewelCount').textContent=state.jewels;$('fanCount').textContent=state.fans;
+}
+function finishCardTurn(){
+ if(!battle||!battle.waiting)return;
+ if(battle.finished){if(state.day>=7&&state.actions<=0&&!state.ending){renderLive();return;}return;}
+ battle.turn++;battle.waiting=false;prepareBattleTurn();save();renderLive();
+}
 function pullGacha(){if(!state.tickets)state.tickets=0;if(state.tickets<1){toast('チケットがないよ。ジュエルで交換できるよ。');return;}state.tickets--;state.costumeCoins=Number(state.costumeCoins)||0;const pool=gachaPool();const c=drawGachaCostume(pool);let message='';if(state.closet.includes(c.id)){const reward=c.rarity==='SSR'?30:c.rarity==='SR'?18:8;state.costumeCoins+=reward;message='かぶり：'+c.emoji+' '+c.name+'。衣装コイン +'+reward+'に変換！';}else{state.closet.push(c.id);message='新衣装GET！ '+c.emoji+' '+c.name+'（'+c.rarity+'）';sfx(c.rarity==='SSR'?'rare':'win');}save();renderGacha();const res=$('gachaResult');res.style.display='block';res.textContent=message;$('jewelCount').textContent=state.jewels;toast(message);}
 
 function openProductionPreparation(){
@@ -539,7 +625,7 @@ function bindDynamic(){
  }
 }
 function chooseStory(i){if(!state.productionActive){toast('活動中にストーリーを進められるよ。');return;}const s=nextStoryText();if(state.storySeen.includes(state.storyIndex))return;const c=s.choices[i];if(!c)return;const key=c[1];if(key==='bold'){state.stats.vocal=clamp(state.stats.vocal+3);state.stats.charm=clamp(state.stats.charm+2);addLog('🔥','物語で強気な選択。歌唱力 +3、表現力 +2。');}else if(key==='kind'){state.stats.bond=clamp(state.stats.bond+4);state.stats.charm=clamp(state.stats.charm+2);addLog('♡','物語で思いやりを選んだ。絆 +4、表現力 +2。');}else if(key==='team'){state.stats.bond=clamp(state.stats.bond+3);state.jewels+=5;addLog('✦','仲間と作戦を立てた。絆 +3、ジュエル +5。');}else if(['vocal','dance','charm'].includes(key)){state.stats[key]=clamp(state.stats[key]+5);addLog('✦','フェスの作戦を決めた。'+statName(key)+' +5。');}state.storySeen.push(state.storyIndex);missionProgress('story');save();renderStory();renderHome();toast('選択を記録したよ。結果はステータスに反映！');sfx('card');}
-function resetToSetup(){if(developerMode){if(!confirm('テスト用データだけを初期状態に戻す？通常のセーブデータには影響しないよ。'))return;state=freshState(state?.fairyName||state?.name||'ルミ',state?.idol||'mirai');state.prologueSeen=true;state.productionActive=true;state.actions=2;save();battle=null;pendingEvent=null;renderDeveloperScreens('plan');toast('テスト用データを初期化したよ。');return;}if(state&&state.ending){const old=state;const next=freshState(old.name,old.idol);next.productionActive=false;next.money=old.money||0;next.tickets=Math.max(1,old.tickets||0);next.jewels=old.jewels||0;next.closet=[...new Set(old.closet||['uniform'])];next.equipped=old.equipped||'uniform';next.costumeCoins=Number(old.costumeCoins)||0;next.costumeSkillLevels={...(old.costumeSkillLevels||{})};next.costumeLevels={...(old.costumeLevels||{})};next.lessonLevels={...(old.lessonLevels||{vocal:1,dance:1,charm:1})};next.exLessonLevel=Number(old.exLessonLevel)||0;next.runCount=(old.runCount||0)+1;next.lifetimeFans=(old.lifetimeFans||0)+(old.fans||0);next.logs=[{icon:'↻',text:'周回 '+next.runCount+' 開始！育成・衣装・所持品を引き継いだ。'}];state=next;battle=null;pendingEvent=null;save();document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));$('setupOverlay').classList.remove('show');renderHome();renderPlan();renderStory();renderLive();renderCloset();showScreen('home');toast('育成を引き継いで周回 '+state.runCount+' 開始！');return;}if(!confirm('セーブデータを消して最初から始める？'))return;localStorage.removeItem(SAVE_KEY);localStorage.removeItem(ACTIVE_IDOL_KEY);['mirai','reika','komugi'].forEach(id=>localStorage.removeItem(idolSaveKey(id)));localStorage.removeItem(SAVE_KEY+'-fairy-name');localStorage.removeItem(SAVE_KEY+'-first-idol');state=null;battle=null;pendingEvent=null;document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));$('setupOverlay').classList.add('show');$('playerName').value='ひかり';document.querySelectorAll('.idol-pick').forEach(b=>b.classList.toggle('selected',b.dataset.idol==='mirai'));}
+function resetToSetup(){if(developerMode){if(!confirm('テスト用データだけを初期状態に戻す？通常のセーブデータには影響しないよ。'))return;state=freshState(state?.fairyName||state?.name||'ルミ',state?.idol||'mirai');state.prologueSeen=true;state.productionActive=true;state.actions=2;save();battle=null;pendingEvent=null;renderDeveloperScreens('plan');toast('テスト用データを初期化したよ。');return;}if(state&&state.ending){const old=state;const next=freshState(old.name,old.idol);next.productionActive=false;next.money=old.money||0;next.tickets=Math.max(1,old.tickets||0);next.jewels=old.jewels||0;next.closet=[...new Set(old.closet||['uniform'])];next.equipped=old.equipped||'uniform';next.costumeCoins=Number(old.costumeCoins)||0;next.costumeSkillLevels={...(old.costumeSkillLevels||{})};next.costumeLevels={...(old.costumeLevels||{})};next.lessonLevels={...(old.lessonLevels||{vocal:1,dance:1,charm:1})};next.exLessonLevel=Number(old.exLessonLevel)||0;next.runCount=(old.runCount||0)+1;next.lifetimeFans=(old.lifetimeFans||0)+(old.fans||0);next.logs=[{icon:'↻',text:'周回 '+next.runCount+' 開始！育成・衣装・所持品を引き継いだ。'}];state=next;battle=null;pendingEvent=null;save();document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));$('setupOverlay').classList.remove('show');renderHome();renderPlan();renderStory();renderLive();renderCloset();showScreen('home');toast('育成を引き継いで周回 '+state.runCount+' 開始！');return;}if(!confirm('セーブデータを消して最初から始める？'))return;localStorage.removeItem(SAVE_KEY);localStorage.removeItem(ACTIVE_IDOL_KEY);localStorage.removeItem(FAIRY_META_KEY);['mirai','reika','komugi'].forEach(id=>localStorage.removeItem(idolSaveKey(id)));localStorage.removeItem(SAVE_KEY+'-fairy-name');localStorage.removeItem(SAVE_KEY+'-first-idol');state=null;battle=null;pendingEvent=null;document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));$('setupOverlay').classList.add('show');$('playerName').value='ひかり';document.querySelectorAll('.idol-pick').forEach(b=>b.classList.toggle('selected',b.dataset.idol==='mirai'));}
 // Navigation is handled once by the delegated capture-phase listener in bindDynamic().
 document.querySelectorAll('.idol-pick').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.idol-pick').forEach(x=>x.classList.toggle('selected',x===b));renderCostumeChoices();}));
 function renderCostumeChoices(){const id=document.querySelector('.idol-pick.selected')?.dataset.idol||'mirai';const signature=initialCostumeByIdol[id];const firstIdol=localStorage.getItem(SAVE_KEY+'-first-idol');const area=$('costumeChoices');if(!area)return;let saved=null;try{saved=JSON.parse(localStorage.getItem(idolSaveKey(id))||'null')}catch(e){}const owned=saved&&Array.isArray(saved.closet)?saved.closet:['uniform'];const canGetSignature=(!firstIdol&& !state?.stats)||firstIdol===id;const options=costumes.filter(cost=>cost.id==='uniform'||(owned.includes(cost.id)&&(!cost.owner||cost.owner===id))||(cost.id===signature&&canGetSignature));area.innerHTML='<div class="field-label">育成するアイドルの衣装を選ぼう</div><div class="setup-costume-picks">'+options.map((cost,i)=>'<button type="button" class="setup-costume-pick '+(i===0?'selected':'')+'" data-setup-costume="'+cost.id+'"><span>'+cost.emoji+'</span><strong>'+esc(cost.name)+'</strong><small>'+cost.rarity+'</small></button>').join('')+'</div><p class="tiny-note">初期固有SSRは最初に選んだアイドルだけが獲得できるよ。</p>';area.querySelectorAll('[data-setup-costume]').forEach(b=>b.addEventListener('click',()=>{area.querySelectorAll('[data-setup-costume]').forEach(x=>x.classList.toggle('selected',x===b));}));}
