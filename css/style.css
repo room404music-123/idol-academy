@@ -110,6 +110,7 @@
 .lesson-current{text-align:center;padding:1.8rem 1.25rem}
 .lesson-current-icon{font-size:3.2rem;margin:.7rem auto}
 .lesson-gain{display:inline-block;margin:.5rem auto 1rem;padding:.5rem 1rem;border-radius:999px;background:#f0e9ff;color:#60429a;font-weight:800}
+.lesson-approach-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin-top:1rem}.lesson-approach-grid button{min-height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;padding:.8rem}.lesson-approach-grid small{font-size:.75rem;line-height:1.4;opacity:.85}@media(max-width:640px){.lesson-approach-grid{grid-template-columns:1fr}.lesson-approach-grid button{min-height:68px}}
 .support-intermission h3,.lesson-current h3{margin:.4rem 0}
 .support-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;margin-top:1rem}
 .support-skill-card{display:flex;flex-direction:column;align-items:center;gap:.55rem;min-height:150px;padding:1rem .8rem;border:1px solid #dfd2f4;border-radius:18px;background:linear-gradient(160deg,#fff,#f3edff);color:#42345f;text-align:center;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}
