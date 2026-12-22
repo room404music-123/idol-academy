@@ -22,7 +22,7 @@ const idols = {
  yuri:{name:'日暮 揺',emoji:'🦢',role:'アイドルとして活動する3年生。',special:'charm',voice:'「ふふ、よろしくね。」'},
  haruka:{name:'星降 遥',emoji:'🗝️',role:'アイドルとして活動する3年生。',special:'vocal',voice:'「よろしく。」'},
  kurea:{name:'藤咲 紅玲亜',emoji:'🌹',role:'アイドルとして活動するメンバー。',special:'dance',voice:'「よろしくね。」'}
-}};
+};
 function idolPortrait(id, extra=''){const x=idols[id];return ['mirai','reika','komugi'].includes(id)?'<span class="idol-portrait-sprite portrait-'+id+' '+extra+'" role="img" aria-label="'+(x?.name||id)+'"></span>':'<span class="idol-portrait-fallback '+extra+'" role="img" aria-label="'+(x?.name||id)+'">'+(x?.emoji||'✦')+'</span>';}
 const initialCostumeByIdol = {mirai:'starter-mirai',reika:'starter-reika',komugi:'starter-komugi'};
 const costumes = [
