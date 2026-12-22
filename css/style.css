@@ -119,3 +119,13 @@
 .support-skill-card strong{font-size:.95rem}
 .support-skill-card small{font-size:.78rem;line-height:1.5;color:#766b87}
 @media(max-width:640px){.lesson-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.support-card-grid{grid-template-columns:1fr}.support-skill-card{min-height:100px;display:grid;grid-template-columns:42px 1fr;grid-template-rows:auto auto;text-align:left}.support-skill-card>span{grid-row:1/3}.support-skill-card strong,.support-skill-card small{justify-self:start}}
+
+.lesson-factors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin:1rem 0;text-align:left}
+.factor-card{display:flex;flex-direction:column;gap:.35rem;padding:.9rem;border:1px solid rgba(190,164,235,.42);border-radius:16px;background:rgba(255,255,255,.82);min-width:0}
+.factor-card small{font-size:.72rem;font-weight:800;color:#817395}
+.factor-card strong{font-size:1rem;color:#59428c;line-height:1.35}
+.factor-card span{font-size:.78rem;color:#766b87;line-height:1.4}
+.festival-estimate{margin:1rem 0;padding:1rem;border:1px solid rgba(176,145,226,.38);border-radius:16px;background:linear-gradient(145deg,#f7f1ff,#fff);text-align:center}
+.festival-estimate p{margin:.35rem 0;font-size:1.35rem;font-weight:900;color:#6345a0}
+.festival-estimate small{display:block;color:#7b708b;font-size:.75rem;line-height:1.5}
+@media(max-width:640px){.lesson-factors{grid-template-columns:1fr}.factor-card{padding:.8rem}}
