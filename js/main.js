@@ -8,19 +8,19 @@ const SOUND_KEY = 'etoile-academy-sfx';
 const HOME_IDOL_KEY = SAVE_KEY + '-home-idol';
 let preparation = { idol: 'mirai', item: 'vocal', costume: 'uniform' };
 const idols = {
- mirai:{name:'星降 未来',emoji:'🍒',role:'まっすぐ夢を追いかけるアイドル。',special:'vocal',voice:'「失敗したって、次はもっと輝けるよ！」'},
- reika:{name:'如月 麗華',emoji:'🦋',role:'自分らしい表現を大切にするアイドル。',special:'charm',voice:'「私らしい輝きで、必ず認めさせてみせるわ。」'},
- komugi:{name:'日高 こむぎ',emoji:'🌻',role:'ダンスでみんなを笑顔にするアイドル。',special:'dance',voice:'「いっくよー！ みんなで最高のステージにしよう！」'},
- meru:{name:'夢見 める',emoji:'🎀',role:'アイドルとして活動する1年生。',special:'charm',voice:'「今日もよろしくね！」'},
- tsukiyo:{name:'願掛 月夜',emoji:'🌸',role:'アイドルとして活動する1年生。',special:'vocal',voice:'「一緒に頑張ろうね。」'},
- arashi:{name:'朝比奈 嵐',emoji:'📢',role:'アイドルとして活動する1年生。',special:'vocal',voice:'「最高のステージにしようぜ！」'},
- setsuna:{name:'夜永 セツナ',emoji:'💫',role:'アイドルとして活動する1年生。',special:'dance',voice:'「……よろしく。」'},
- shion:{name:'束田 紫音',emoji:'🪻',role:'アイドルとして活動する2年生。',special:'dance',voice:'「よろしくお願いします。」'},
- shinoha:{name:'広瀬 しのは',emoji:'🫧',role:'アイドルとして活動する2年生。',special:'vocal',voice:'「よろしくね。」'},
- ramu:{name:'千愛 らむ',emoji:'🫖',role:'アイドルとして活動する2年生。',special:'charm',voice:'「楽しんでいこ〜。」'},
- arisu:{name:'猫宮 有栖',emoji:'🍊',role:'アイドルとして活動する3年生。',special:'dance',voice:'「よろしく。」'},
- yuri:{name:'日暮 揺',emoji:'🦢',role:'アイドルとして活動する3年生。',special:'charm',voice:'「ふふ、よろしくね。」'},
- haruka:{name:'星降 遥',emoji:'🗝️',role:'アイドルとして活動する3年生。',special:'vocal',voice:'「よろしく。」'},
+ mirai:{name:'星降 未来',emoji:'🍒',grade:1,unit:'トリコロール・パレット',song:'歌',costume:'淡恋チェリー',role:'明るく自然体で親しみやすい。責任感が強く、期待に応えようと頑張るアイドル。',special:'vocal',voice:'「私にできることなら、なんでも頑張るよ！」'},
+ reika:{name:'如月 麗華',emoji:'🦋',grade:1,unit:'トリコロール・パレット',song:'表現',costume:'蝶の舞',role:'真面目で素直。向上心があり、丁寧で落ち着いた話し方をするアイドル。',special:'charm',voice:'「まだ自信はありません。でも、挑戦してみたいんです。」'},
+ komugi:{name:'日高 こむぎ',emoji:'🌻',grade:1,unit:'トリコロール・パレット',song:'ダンス',costume:'輝く向日葵ワンピース',role:'明るく元気いっぱいで天真爛漫。失敗しても何度でも挑戦するアイドル。',special:'dance',voice:'「ねえねえ！一緒に練習しよーっ！」'},
+ meru:{name:'夢見 める',emoji:'🎀',grade:1,unit:'夢掛ロゼッタ',song:'表現',costume:'お姫様の原石',role:'可愛いものが好き。アイドルとしての自分と素の自分とのギャップに悩んでいる。',special:'charm',voice:'「みんなに、めるの可愛いところをいっぱい見てほしいな♡」'},
+ tsukiyo:{name:'願掛 月夜',emoji:'🌸',grade:1,unit:'夢掛ロゼッタ',song:'歌',costume:'願いをのせる羽衣',role:'聖人のように優しく穏やかで丁寧。笑顔のまま、無自覚に怖いことを言う。',special:'vocal',voice:'「私にできることがあれば、いつでも言ってくださいね。」'},
+ arashi:{name:'朝比奈 嵐',emoji:'📢',grade:1,unit:'Amorphous',song:'ダンス',costume:'ダンス・アンド・シング！',role:'社交的で豪快な自信家。高笑いし、相手の実力も認める。',special:'dance',voice:'「はーっはっはっは！私の勝ちだ！貴様のパフォーマンスも素晴らしかったがな！」'},
+ setsuna:{name:'夜永 セツナ',emoji:'💫',grade:1,unit:'Amorphous',song:'歌',costume:'指先で弾けて、歌。',role:'極端に内向的で人見知り。短く控えめな返事で、信頼すると少しずつ心を開く。',special:'vocal',voice:'「……あ、えっと。よろしくお願いします。」'},
+ shinoha:{name:'広瀬 しのは',emoji:'🫧',grade:2,unit:'放課後メソッド',song:'歌',costume:'ゆるゆる〜ふわふわ〜',role:'マイペースで少し不思議。ゆっくり自然体に話し、感情表現は控えめ。',special:'vocal',voice:'「……あれ、もう始まってた？」'},
+ ramu:{name:'千愛 らむ',emoji:'🫖',grade:2,unit:'放課後メソッド',song:'表現',costume:'気高く舞えドレス',role:'余裕のある上品なお嬢様口調。計算高く、現実的な視点を持つ。',special:'charm',voice:'「ごきげんよう！ 本日もよろしくお願いいたしますわ！」'},
+ shion:{name:'束田 紫音',emoji:'🪻',grade:2,unit:'ソロ活動',song:'ダンス',costume:'うっかりラベンダーステップ',role:'明るくリアクションが大きい。忘れ物や独特な発想が多く、仲間思い。',special:'dance',voice:'「えっ！？ うわ忘れ物したかも！」'},
+ arisu:{name:'猫宮 有栖',emoji:'🍊',grade:3,unit:'放課後メソッド',song:'ダンス',costume:'あんたの味方やで！',role:'柔らかい関西弁で話す、明るく面倒見のいいお姉さん。',special:'dance',voice:'「困ったときはお姉さんに任せとき！」'},
+ yuri:{name:'日暮 揺',emoji:'🦢',grade:3,unit:'Elysian',song:'表現',costume:'今夜は一緒に',role:'ふわふわと柔らかく、大人っぽい余裕と距離感で自然に甘やかすお姉さん。',special:'charm',voice:'「ふふ、ゆっくりでいいのよ。急がなくても大丈夫。」'},
+ haruka:{name:'星降 遥',emoji:'🗝️',grade:3,unit:'Elysian',song:'歌',costume:'Sweetest Secret',role:'落ち着きと自信のある圧倒的実力者。普段は優しいが勝負には妥協しない。',special:'vocal',voice:'「努力した時間は裏切らない。けれど、努力しただけで勝てるほど甘くもないわ。」'}
 };
 function idolPortrait(id, extra=''){const x=idols[id];return ['mirai','reika','komugi'].includes(id)?'<span class="idol-portrait-sprite portrait-'+id+' '+extra+'" role="img" aria-label="'+(x?.name||id)+'"></span>':'<span class="idol-portrait-fallback '+extra+'" role="img" aria-label="'+(x?.name||id)+'">'+(x?.emoji||'✦')+'</span>';}
 const initialCostumeByIdol = {mirai:'starter-mirai',reika:'starter-reika',komugi:'starter-komugi'};
@@ -221,11 +221,20 @@ function renderHome(){
  const homeIdol=localStorage.getItem(developerMode?DEV_HOME_IDOL_KEY:HOME_IDOL_KEY)||state.idol||'mirai';
  const idol=idols[homeIdol]||idols.mirai;
  const lines={
-  mirai:['おかえり！ 今日も一緒に過ごそうね！','今日は何してたの？ あたしにも聞かせて！','あなたが来てくれると、元気が出るんだ！'],
-  reika:['来てくれたのね。ふふ、待っていたわ。','今日は少しゆっくりしていかない？','あなたと話す時間、嫌いじゃないわ。'],
-  komugi:['おっ、来た来た！ 今日もよろしくね！','うち、今日はなんだかいいことが起きそうな気がする！','一緒にいると楽しいね！']
- };
- const quotes=lines[homeIdol]||[idol.voice||'今日もよろしくね。'];
+  mirai:['よろしくね！','私にできることなら、なんでも頑張るよ！','期待してくれてるなら、それに応えたいな。'],
+  reika:['私も、もっと頑張らないといけませんね。','まだ自信はありません。でも、挑戦してみたいんです。','自分に何ができるのか、確かめてみたいです。'],
+  komugi:['ねえねえ！一緒に練習しよーっ！','こむぎ、ずーっとアイドルになりたかったんだ！','次は絶対できるもん！'],
+  meru:['みんなに、めるの可愛いところをいっぱい見てほしいな♡','はぁ！？ なんでめるがそんなことしなきゃいけないわけ！'],
+  tsukiyo:['私にできることがあれば、いつでも言ってくださいね。','誰かの力になれるのって、素敵なことだと思うんです。','ふふ、大丈夫ですよ。逃げられないようにしておきますからね。'],
+  arashi:['はーっはっはっは！私の勝ちだ！貴様のパフォーマンスも素晴らしかったがな！','お前、なかなかやるじゃないか！','さあ、次はどいつが私の相手をしてくれる！'],
+  setsuna:['……あ、えっと。よろしくお願いします。','私、人と話すの……あんまり得意じゃなくて。','……もう少しだけ、ここにいてもいいですか？'],
+  shinoha:['……あれ、もう始まってた？','頑張るのって、難しいね。私にはちょっと、向いてないかも。','でも……できないままなのは、少し悔しい。','ねえ。私がステージに立つのって、そんなに不思議？','……ふふ。今日はちょっとだけ、調子がいいみたい。'],
+  ramu:['ごきげんよう！ 本日もよろしくお願いいたしますわ！','わたくし、もっと素敵なアイドルになりたいんです！','あらあら、そんなに簡単に信じてしまってよろしいのですか？','ふふっ、もちろん計算のうちですわ。','アイドルというものは、夢を売るお仕事でしょう？ でしたら、わたくし自身も商品価値を高めなくては。'],
+  shion:['えっ！？ うわ忘れ物したかも！','私アイドルだからトイレ行かないよ！','〇〇と頑張れて楽しかったよ。','行け行け！ 勝てる勝てる！','あー、そういうのはちょっと受け付けてないんで。はい。'],
+  arisu:['あははっ、そんな緊張せんでもええよ！','困ったときはお姉さんに任せとき！','ええやんええやん！ めっちゃええ感じやで！','頑張ってるん、ちゃんと見とるからな。','無理して笑わんでもええんよ。うちはいつでも味方やから。'],
+  yuri:['あらあら、どうしたの？ そんなに慌てちゃって。','ふふ、ゆっくりでいいのよ。急がなくても大丈夫。','頑張ったわね。よしよし、えらいえらい。','そんな顔されたら、もっと甘やかしたくなっちゃうわ。','ステージの上では、私のことをいっぱい見ていてね？'],
+  haruka:['その程度で満足するつもり？ まだ先があるでしょう。','努力した時間は裏切らない。けれど、努力しただけで勝てるほど甘くもないわ。','私を目標にするのは構わない。でも、追いつくつもりなら覚悟して。','未来なら大丈夫。あの子は、私が思っているよりずっと強いから。','……期待しているわ。あなたにも、未来にも。','あの子の期待を裏切るわけにはいかない。それだけは、絶対に。']
+ }; const quotes=lines[homeIdol]||[idol.voice||'今日もよろしくね。'];
  const quote=quotes[(state.homeLineIndex||0)%quotes.length];
  const picker=Object.entries(idols).map(([id,x])=>'<button class="home-idol-choice '+(id===homeIdol?'selected':'')+'" data-home-idol="'+id+'">'+x.emoji+' '+x.name+'</button>').join('');
  $('dayBadge').textContent='MY PAGE';
