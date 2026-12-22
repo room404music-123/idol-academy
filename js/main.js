@@ -361,12 +361,12 @@ function useAction(approach='steady'){
  if(!state.productionActive||state.ending||state.lessonPhase!=='lesson'||state.actions<=0)return;
  const key=state.lessonSchedule?.[state.lessonIndex];if(!key)return;
  const lv=(state.lessonLevels||{})[key]||1,base=6+lv;
- let gain=base,detail='';
+ let gain=base,detail='',bondAdded=0;
  if(approach==='challenge'){const success=Math.random()<.55;gain=success?15:1;detail=success?'挑戦成功！':'挑戦失敗……';}
- else if(approach==='bond'){gain=2;const bondGain=state.stats.bond<50?2:state.stats.bond<80?1:0;state.stats.bond=clamp(state.stats.bond+bondGain);detail='絆 +'+bondGain;}
+ else if(approach==='bond'){gain=2;bondAdded=state.stats.bond<50?2:state.stats.bond<80?1:0;state.stats.bond=clamp(state.stats.bond+bondAdded);detail='絆 +'+bondAdded;}
  else{approach='steady';detail='安定した成長';}
  state.stats[key]=clamp(state.stats[key]+gain);state.money=(state.money||0)+20;
- addLog(lessonIcons[key],idols[state.idol].name+'が'+lessonLabels[key]+'レッスン！ '+(approach==='challenge'?detail+' ':'')+statName(key)+' +'+gain+(approach==='bond'?'、絆 +2':'')+'。');
+ addLog(lessonIcons[key],idols[state.idol].name+'が'+lessonLabels[key]+'レッスン！ '+(approach==='challenge'?detail+' ':'')+statName(key)+' +'+gain+(approach==='bond'?'、絆 +'+bondAdded:'')+'。');
  state.lessonIndex++;state.actions=Math.max(0,4-state.lessonIndex);missionProgress('actions');
  if(state.lessonIndex<4){state.lessonPhase='support';state.supportHand=drawSupportHand();}
  else{state.lessonPhase='complete';state.supportHand=[];}
