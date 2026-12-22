@@ -7,7 +7,7 @@ const idolSaveKey = idol => SAVE_KEY + '-idol-' + idol;
 const SOUND_KEY = 'etoile-academy-sfx';
 const FAIRY_META_KEY = SAVE_KEY + '-fairy-meta';
 const DAILY_RIVAL_TARGETS = [76,80,84,88,92,96,100];
-const FESTIVAL_RIVAL_TARGET = 295;
+const FESTIVAL_RIVAL_TARGET = 320;
 const LIVE_TURN_TYPES = ['vocal','dance','charm'];
 const LIVE_TURN_LABELS = {vocal:'ボーカル',dance:'ダンス',charm:'ビジュアル'};
 const LIVE_CARD_LABELS = {vocal:'ボーカル',dance:'ダンス',charm:'ビジュアル'};
@@ -448,7 +448,7 @@ function playCard(i){
  const stat=state.stats[c.type]||0;let points=c.base+Math.floor(stat*.42)+Math.floor(state.stats.bond*.12);
  const costume=costumes.find(x=>x.id===state.equipped),skill=costume?costumeSkillInfo(costume):null;
  points+=(costume?.bonus||0);
- const fairyBonus=Math.max(0,getFairyMeta().level-1);points+=fairyBonus;
+ const fairyBonus=Math.max(0,getFairyMeta().level-1);points+=fairyBonus*2;
  let comboText='';
  if(c.type==='vocal'&&costume?.id==='starter-mirai'){const bonus=5+(skill?.level||0);points+=bonus;comboText+=' 固有スキル +'+bonus+'pt！';}
  if(c.special==='reika'&&Math.random()<.3){points+=10;comboText+=' 完璧主義が発動！ +10pt';}
