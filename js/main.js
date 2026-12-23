@@ -112,6 +112,8 @@ function showPrologue(returnTo='home'){
  $('prologuePrev')?.addEventListener('click',()=>{if(index>0){index--;render();}});$('prologueNext')?.addEventListener('click',()=>{if(index<pages.length-1){index++;render();}else finish();});$('prologueSkip')?.addEventListener('click',finish);render();
 }
 function prepareIntro(){
+ const eventOverlay=$('eventOverlay');if(eventOverlay){eventOverlay.classList.remove('show');eventOverlay.hidden=true;}
+ const prepOverlay=$('productionPrepOverlay');if(prepOverlay)prepOverlay.classList.remove('show');
  const saved=state&&state.stats;
  const storedName=localStorage.getItem(SAVE_KEY+'-fairy-name');
  const nameLabel=document.querySelector('label[for="playerName"]');
@@ -356,8 +358,8 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function addLog(icon,text){state.logs.push({icon,text});if(state.logs.length>30)state.logs.shift();}
 function applyChoice(key,amount,text){if(key==='fans')state.fans+=amount;else if(key==='jewels')state.jewels+=amount;else state.stats[key]=clamp(state.stats[key]+amount);addLog(key==='fans'?'💗':key==='bond'?'♡':'✦',text);save();}
 function beginDay(){if(!state.productionActive)return;prepareLessonDay(state);state.sessionStarted=true;state.liveAttempted=false;state.liveScore=0;battle=null;state.eventDays=state.eventDays||[];save();showScreen('plan');if(state.day<7&&!state.eventDays.includes(state.day)){state.eventDays.push(state.day);const ev=eventPool[Math.floor(Math.random()*eventPool.length)];pendingEvent=ev;showEvent(ev);}else{toast('DAY '+state.day+' 開始！今日のレッスンを見守ろう。');}}
-function showEvent(ev){$('eventKicker').textContent='UNEXPECTED EVENT · DAY '+state.day;$('eventIcon').textContent=ev.icon;$('eventTitle').textContent=ev.title;$('eventBody').textContent=ev.body;$('eventChoices').innerHTML=ev.choices.map((c,i)=>'<button class="choice-btn" data-event-choice="'+i+'">'+['A','B','C'][i]+'　'+c[0]+'</button>').join('');$('eventOverlay').classList.add('show');sfx('event');}
-function chooseEvent(i){if(!pendingEvent)return;const c=pendingEvent.choices[i];applyChoice(c[1],c[2],c[3]);$('eventOverlay').classList.remove('show');pendingEvent=null;renderHome();toast('イベント結果：ステータスが変化した！');}
+function showEvent(ev){const overlay=$('eventOverlay');if(!overlay||!ev)return;overlay.hidden=false;$('eventKicker').textContent='UNEXPECTED EVENT · DAY '+state.day;$('eventIcon').textContent=ev.icon;$('eventTitle').textContent=ev.title;$('eventBody').textContent=ev.body;$('eventChoices').innerHTML=ev.choices.map((c,i)=>'<button class="choice-btn" data-event-choice="'+i+'">'+['A','B','C'][i]+'　'+c[0]+'</button>').join('');overlay.classList.add('show');sfx('event');}
+function chooseEvent(i){if(!pendingEvent)return;const c=pendingEvent.choices[i];applyChoice(c[1],c[2],c[3]);const overlay=$('eventOverlay');overlay?.classList.remove('show');if(overlay)overlay.hidden=true;pendingEvent=null;renderHome();toast('イベント結果：ステータスが変化した！');}
 function useAction(approach='steady'){
  if(!state.productionActive||state.ending||state.lessonPhase!=='lesson'||state.actions<=0)return;
  const key=state.lessonSchedule?.[state.lessonIndex];if(!key)return;
@@ -724,6 +726,8 @@ window.EtoileGame = {
  }
 };
 function boot(){
+ const eventOverlay=$('eventOverlay');if(eventOverlay){eventOverlay.classList.remove('show');eventOverlay.hidden=true;}
+ const prepOverlay=$('productionPrepOverlay');if(prepOverlay)prepOverlay.classList.remove('show');
  state=loadState();updateDeveloperButton();if(state&&typeof state.productionActive!=='boolean'){state.productionActive=false;save();}updateSoundButton();syncProductionNavigation();bindDynamic();
  if(state&&state.stats){if(!state.eventDays)state.eventDays=[];if(!state.fairyName||!state.prologueSeen){prepareIntro();return;}$('setupOverlay').classList.remove('show');if(state.ending){showFestivalEnding();}else{renderHome();renderPlan();renderStory();renderLive();renderCloset();showScreen('home');}}
  else{prepareIntro();}
