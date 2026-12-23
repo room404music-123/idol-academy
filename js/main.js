@@ -444,7 +444,9 @@ function startLive(isFestival=false){
  state.skillUses={reika:0};missionProgress('live');
  const turnCount=isFestival?festivalTurnCount:dailyTurnCount(state.day);
  battle={mode:isFestival?'festival':'daily',turn:0,turnCount,rivalTarget:isFestival?FESTIVAL_RIVAL_TARGET:DAILY_RIVAL_TARGETS[Math.max(0,Math.min(6,state.day-1))],player:0,rival:0,combo:0,lastType:null,hand:[],waiting:false,finished:false,won:false,reikaSkillUsed:false,log:'3枚のカードから1枚選ぼう。'};
- prepareBattleTurn();save();sfx('live');renderLive();
+ prepareBattleTurn();
+ if(state.idol==='mirai')setBattleEffect('🍒','淡恋チェリー','スキル発動！このオーディション中、ボーカルカードの獲得点 +5！');
+ save();sfx('live');renderLive();
 }
 function playCard(i){
  if(!battle||battle.finished||battle.waiting)return;
@@ -456,7 +458,7 @@ function playCard(i){
  if(!isReikaSpecial){
   if(!['starter-mirai','starter-reika','starter-komugi'].includes(costume?.id))points+=(costume?.bonus||0);
   points+=Math.max(0,getFairyMeta().level-1)*2;
-  if(c.type==='vocal'&&state.idol==='mirai'){points+=5;setBattleEffect('🍒','淡恋チェリー','ボーカルカードの獲得点 +5！');}
+  if(c.type==='vocal'&&state.idol==='mirai'){points+=5;}
  }
  let comboText='';
  if(isReikaSpecial&&Math.random()<.3){points+=5;comboText+=' 完璧主義が発動！ +5pt';}
