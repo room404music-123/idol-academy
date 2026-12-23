@@ -189,3 +189,7 @@
   .production-heading .performance-card strong{margin:0;min-width:0}
   .production-heading .performance-card small{min-width:0;margin-top:4px;line-height:1.6}
 }
+
+
+/* Starter SSR preview on first partner selection */
+.setup-ssr-note{margin:-2px 0 12px;text-align:left;font-size:10px;line-height:1.6;color:#8b70bf;font-weight:800}.starter-ssr-preview{margin-top:10px;padding:14px 16px;border:1px solid #d9c9f2;border-radius:16px;background:linear-gradient(135deg,#fffaff,#f3efff);text-align:left}.starter-ssr-heading{display:flex;align-items:center;gap:11px}.starter-ssr-heading>span{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#fff;font-size:23px;box-shadow:0 3px 12px #8b70bf18}.starter-ssr-heading strong,.starter-ssr-heading small{display:block}.starter-ssr-heading strong{font-size:13px}.starter-ssr-heading small{margin-top:3px;font-size:9px;color:#987bc5}.starter-ssr-preview p{margin:10px 0 0;font-size:11px;line-height:1.8;color:#5e536f}.starter-ssr-preview p:empty{display:none}
