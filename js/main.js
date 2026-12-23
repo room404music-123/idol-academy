@@ -422,6 +422,11 @@ function setBattleEffect(icon,title,detail){
 function prepareBattleTurn(){
  const type=liveTurnType(battle.turn);battle.turnType=type;battle.playsThisTurn=0;battle.maxPlaysThisTurn=1;
  battle.hand=drawHand(battle.turn);battle.selectedCardIndex=-1;battle.cardSelectionPending=false;
+ if(type==='vocal'&&state.idol==='mirai'&&(battle.miraiVocalTurnBoosts||0)<2){
+  battle.hand.forEach(card=>{if(card.type==='vocal')card.base+=5;});
+  battle.miraiVocalTurnBoosts=(battle.miraiVocalTurnBoosts||0)+1;
+  if(battle.turn>0)setBattleEffect('🍒','淡恋チェリー','手札のボーカルカードがさらに +5！ この上昇はカードに永続するよ。');
+ }
  if(type==='charm'&&state.idol==='reika'&&!battle.reikaSkillUsed){
   battle.hand.push({name:'完璧主義',type:'charm',icon:'🦋',base:15,desc:'基礎15pt。30%の確率でさらに+5pt。使用すると、このターンにもう1枚使える。',special:'reika'});
   battle.maxPlaysThisTurn=2;battle.reikaSkillUsed=true;
@@ -442,9 +447,9 @@ function startLive(isFestival=false){
  if(isFestival)state.festivalBattleStarted=true;else state.liveAttempted=true;
  state.skillUses={reika:0};missionProgress('live');
  const turnCount=isFestival?festivalTurnCount:dailyTurnCount(state.day);
- battle={mode:isFestival?'festival':'daily',turn:0,turnCount,rivalTarget:isFestival?FESTIVAL_RIVAL_TARGET:DAILY_RIVAL_TARGETS[Math.max(0,Math.min(6,state.day-1))],player:0,rival:0,combo:0,lastType:null,hand:[],waiting:false,finished:false,won:false,reikaSkillUsed:false,log:'3枚のカードから1枚選ぼう。'};
+ battle={mode:isFestival?'festival':'daily',turn:0,turnCount,rivalTarget:isFestival?FESTIVAL_RIVAL_TARGET:DAILY_RIVAL_TARGETS[Math.max(0,Math.min(6,state.day-1))],player:0,rival:0,combo:0,lastType:null,hand:[],waiting:false,finished:false,won:false,reikaSkillUsed:false,miraiVocalTurnBoosts:0,log:'3枚のカードから1枚選ぼう。'};
  prepareBattleTurn();
- if(state.idol==='mirai')setBattleEffect('🍒','淡恋チェリー','スキル発動！このオーディション中、ボーカルカードの獲得点 +5！');
+ if(state.idol==='mirai')setBattleEffect('🍒','淡恋チェリー','スキル発動！オーディション中、ボーカルカードの獲得点 +5！ ボーカルターン開始時は手札のボーカルカードがさらに +5！（2回まで）');
  save();sfx('live');renderLive();
 }
 function playCard(i){
