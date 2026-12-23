@@ -394,15 +394,17 @@ function offerDayEnd(){if(state.ending||!state.productionActive)return;const exi
 function nextDay(){if(!state.productionActive)return;if(state.day>=7&&!state.liveAttempted){const m=$('dayEndModal');if(m)m.remove();showScreen('live');toast('最終オーディションに必ず参加してね！');return;}const m=$('dayEndModal');if(m)m.remove();if(state.day>=7){state.ending=true;save();showFestivalEnding();return;}state.day++;beginDay();}
 function showFestivalEnding(){
  state.productionActive=false;state.ending=true;
- const score=battle?.mode==='festival'?battle.player:totalPower()+Math.floor(state.fans/10)+(state.liveScore||0);
- const rival=battle?.mode==='festival'?battle.rival:FESTIVAL_RIVAL_TARGET;
- state.won=battle?.mode==='festival'?!!battle.won:score>=rival;
+ const hasFestivalResult=Number.isFinite(state.festivalScore)&&Number.isFinite(state.festivalRivalScore);
+ const score=hasFestivalResult?state.festivalScore:(battle?.mode==='festival'?battle.player:totalPower()+Math.floor(state.fans/10)+(state.liveScore||0));
+ const rival=hasFestivalResult?state.festivalRivalScore:(battle?.mode==='festival'?battle.rival:FESTIVAL_RIVAL_TARGET);
+ state.won=hasFestivalResult?!!state.festivalWon:(battle?.mode==='festival'?!!battle.won:score>=rival);
+ let updated=getFairyMeta();
  if(!state.festivalRewardClaimed){
   state.money=(state.money||0)+(state.won?500:250);state.tickets=(state.tickets||0)+(state.won?3:1);
   state.costumeCoins=(Number(state.costumeCoins)||0)+(state.won?20:5);
-  const meta=getFairyMeta(),updated=saveFairyMeta({xp:meta.xp+(state.won?100:50)});
+  updated=saveFairyMeta({xp:updated.xp+(state.won?100:50)});
   state.fairyLevel=updated.level;state.fairyXp=updated.xp;state.festivalRewardClaimed=true;
- }else{const updated=getFairyMeta();state.fairyLevel=updated.level;state.fairyXp=updated.xp;}
+ }else{updated=getFairyMeta();state.fairyLevel=updated.level;state.fairyXp=updated.xp;}
  save();
  $('screen-home').innerHTML='<div class="eyebrow">FINAL CHAPTER · SCHOOL FESTIVAL</div><div class="ending-card"><div class="end-icon">'+(state.won?'🏆':'🌠')+'</div><h2>'+(state.won?'あなたたちが、学園の星になった！':'悔しさは、次のステージへの光。')+'</h2><p>7日間の努力、選んだ物語、仲間との絆。すべてを込めたステージの結果は……<br><strong>'+score+' pt vs '+rival+' pt</strong><br>'+(state.won?'観客の歓声が響き渡る。凛音は悔しそうに笑って、あなたに手を差し出した。「次は絶対に負けないから」':'凛音のステージには届かなかった。でも、相棒はあなたの手をぎゅっと握った。「ここで終わりじゃない。もう一度、挑戦しよう」')+'</p><div class="notice"><strong>妖精 Lv.'+updated.level+'</strong><p>フェス経験値 '+updated.xp+' EXP（'+(state.won?'+100':' +50')+'） · 衣装コイン +'+(state.won?20:5)+'</p><small>妖精Lvは全アイドルで共有。Lvが上がると、次の活動開始時の全能力とライブカードが強化されるよ。</small></div><div class="stats-grid">'+statusCard('vocal','♫')+statusCard('dance','♧')+statusCard('charm','✧')+statusCard('bond','♡')+'</div><div class="choice-stack"><button class="secondary" data-return-home>ホームへ戻る</button><button class="primary" data-restart>育成を引き継いで周回する ↻</button></div></div>';
  document.querySelectorAll('.screen').forEach(el=>{const active=el.id==='screen-home';el.classList.toggle('active',active);el.style.display=active?'block':'none';el.setAttribute('aria-hidden',String(!active));});
@@ -482,7 +484,7 @@ function playCard(i){
    const fans=battle.won?25:10,jewels=battle.won?30:20;
    state.fans+=fans;state.jewels+=jewels;state.money=(state.money||0)+(battle.won?180:100);
    state.tickets=(state.tickets||0)+(battle.won?2:1);state.stats.bond=clamp(state.stats.bond+(battle.won?3:1));
-   state.liveScore=battle.player;state.liveRivalScore=battle.rival;if(battle.mode==='festival')state.festivalBattleCompleted=true;battle.rewardFans=fans;battle.rewardJewels=jewels;
+   state.liveScore=battle.player;state.liveRivalScore=battle.rival;if(battle.mode==='festival'){state.festivalBattleCompleted=true;state.festivalScore=battle.player;state.festivalRivalScore=battle.rival;state.festivalWon=battle.won;}battle.rewardFans=fans;battle.rewardJewels=jewels;
    addLog(battle.won?'🏆':'♫','ライブ結果：'+(battle.won?'勝利':'惜敗')+'。ファン +'+fans+'、ジュエル +'+jewels+'。');
    save();sfx(battle.won?'win':'event');
   }
