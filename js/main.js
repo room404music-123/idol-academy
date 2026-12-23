@@ -658,14 +658,15 @@ function bindDynamic(){
 }
 function chooseStory(i){if(!state.productionActive){toast('活動中にストーリーを進められるよ。');return;}const s=nextStoryText();if(state.storySeen.includes(state.storyIndex))return;const c=s.choices[i];if(!c)return;const key=c[1];if(key==='bold'){state.stats.vocal=clamp(state.stats.vocal+3);state.stats.charm=clamp(state.stats.charm+2);addLog('🔥','物語で強気な選択。歌唱力 +3、表現力 +2。');}else if(key==='kind'){state.stats.bond=clamp(state.stats.bond+4);state.stats.charm=clamp(state.stats.charm+2);addLog('♡','物語で思いやりを選んだ。絆 +4、表現力 +2。');}else if(key==='team'){state.stats.bond=clamp(state.stats.bond+3);state.jewels+=5;addLog('✦','仲間と作戦を立てた。絆 +3、ジュエル +5。');}else if(['vocal','dance','charm'].includes(key)){state.stats[key]=clamp(state.stats[key]+5);addLog('✦','オーディションの作戦を決めた。'+statName(key)+' +5。');}state.storySeen.push(state.storyIndex);missionProgress('story');save();renderStory();renderHome();toast('選択を記録したよ。結果はステータスに反映！');sfx('card');}
 function resetToSetup(){if(developerMode){if(!confirm('テスト用データだけを初期状態に戻す？通常のセーブデータには影響しないよ。'))return;state=freshState(state?.fairyName||state?.name||'ルミ',state?.idol||'mirai');state.prologueSeen=true;state.productionActive=true;state.actions=2;save();battle=null;pendingEvent=null;renderDeveloperScreens('plan');toast('テスト用データを初期化したよ。');return;}if(state&&state.ending){const old=state;const next=freshState(old.name,old.idol);next.productionActive=false;next.money=old.money||0;next.tickets=Math.max(1,old.tickets||0);next.jewels=old.jewels||0;next.closet=[...new Set(old.closet||['uniform'])];next.equipped=old.equipped||'uniform';next.costumeCoins=Number(old.costumeCoins)||0;next.lessonLevels={...(old.lessonLevels||{vocal:1,dance:1,charm:1})};next.exLessonLevel=Number(old.exLessonLevel)||0;next.runCount=(old.runCount||0)+1;next.lifetimeFans=(old.lifetimeFans||0)+(old.fans||0);next.logs=[{icon:'↻',text:'周回 '+next.runCount+' 開始！育成・衣装・所持品を引き継いだ。'}];state=next;battle=null;pendingEvent=null;save();document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));$('setupOverlay').classList.remove('show');renderHome();renderPlan();renderStory();renderLive();renderCloset();showScreen('home');toast('育成を引き継いで周回 '+state.runCount+' 開始！');return;}if(!confirm('セーブデータを消して最初から始める？'))return;localStorage.removeItem(SAVE_KEY);localStorage.removeItem(ACTIVE_IDOL_KEY);localStorage.removeItem(FAIRY_META_KEY);['mirai','reika','komugi'].forEach(id=>localStorage.removeItem(idolSaveKey(id)));localStorage.removeItem(SAVE_KEY+'-fairy-name');localStorage.removeItem(SAVE_KEY+'-first-idol');state=null;battle=null;pendingEvent=null;document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));$('setupOverlay').classList.add('show');$('playerName').value='ひかり';document.querySelectorAll('.idol-pick').forEach(b=>b.classList.toggle('selected',b.dataset.idol==='mirai'));}
-// Navigation is handled once by the delegated capture-phase listener in bindDynamic().
-document.querySelectorAll('.idol-pick').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.idol-pick').forEach(x=>x.classList.toggle('selected',x===b));renderCostumeChoices();}));
 function renderCostumeChoices(){
- const id=document.querySelector('.idol-pick.selected')?.dataset.idol||'mirai';
- const signature=initialCostumeByIdol[id];
- const firstIdol=localStorage.getItem(SAVE_KEY+'-first-idol');
+ const validIds=['mirai','reika','komugi'];
+ const selectedId=document.querySelector('.idol-pick.selected')?.dataset.idol;
+ const id=validIds.includes(selectedId)?selectedId:'mirai';
+ const signature=initialCostumeByIdol?.[id]||initialCostumeByIdol?.mirai||'starter-mirai';
+ const costume=costumes?.find?.(item=>item?.id===signature)||costumes?.find?.(item=>item?.id==='starter-mirai')||{id:'starter-mirai',name:'淡恋チェリー',emoji:'🍒'};
+ const firstIdol=(()=>{try{return localStorage.getItem(SAVE_KEY+'-first-idol')}catch(e){return null}})();
  const area=$('costumeChoices');if(!area)return;
- const saved=(()=>{try{return JSON.parse(localStorage.getItem(idolSaveKey(id))||'null')}catch(e){return null}})();
+ const saved=(()=>{try{const raw=localStorage.getItem(idolSaveKey(id));return raw?JSON.parse(raw):null}catch(e){return null}})();
  const owned=Array.isArray(saved?.closet)?saved.closet:[];
  const canReceive=!firstIdol||firstIdol===id;
  const descriptions={
@@ -674,9 +675,63 @@ function renderCostumeChoices(){
   komugi:'毎ターン、ダンススキルカードの獲得点+2。累計+20まで。最終ターンはさらに+2。'
  };
  const status=owned.includes(signature)?'所持済み':(canReceive?'初回相棒選択で無料獲得':'初回選択アイドル限定');
- area.innerHTML='<div class="field-label">相棒アイドルの固有SSR</div><div class="starter-ssr-preview"><div class="starter-ssr-heading"><span>'+costumes.find(x=>x.id===signature).emoji+'</span><div><strong>'+esc(costumes.find(x=>x.id===signature).name)+'</strong><small>SSR · '+status+'</small></div></div><p>'+descriptions[id]+'</p></div>';
+ area.innerHTML='<div class="field-label">相棒アイドルの固有SSR</div><div class="starter-ssr-preview"><div class="starter-ssr-heading"><span>'+esc(costume.emoji||'✦')+'</span><div><strong>'+esc(costume.name||'固有SSR')+'</strong><small>SSR · '+status+'</small></div></div><p>'+descriptions[id]+'</p></div>';
 }
-$('beginGame')?.addEventListener('click',()=>{const name=$('playerName').value.trim().slice(0,12)||'ルミ';const selectedIdol=document.querySelector('.idol-pick.selected')?.dataset.idol||'mirai';localStorage.setItem(SAVE_KEY+'-fairy-name',name);if(!localStorage.getItem(SAVE_KEY+'-first-idol'))localStorage.setItem(SAVE_KEY+'-first-idol',selectedIdol);const firstIdol=localStorage.getItem(SAVE_KEY+'-first-idol');const signature=initialCostumeByIdol[selectedIdol];let selectedSave=null;try{const raw=localStorage.getItem(idolSaveKey(selectedIdol));if(raw)selectedSave=JSON.parse(raw);}catch(e){}if(selectedSave&&selectedSave.stats){state=selectedSave;state.name=name;state.fairyName=name;}else{state=freshState(name,selectedIdol);state.tickets=1;state.logs=[];}state.idol=selectedIdol;state.name=name;state.fairyName=name;state.closet=Array.isArray(state.closet)?state.closet.filter(id=>costumes.some(c=>c.id===id)):['uniform'];if(!state.closet.includes('uniform'))state.closet.unshift('uniform');const canReceiveSignature=firstIdol===selectedIdol;if(canReceiveSignature&&!state.closet.includes(signature))state.closet.push(signature);const allowedCostume=canReceiveSignature?signature:(state.closet.includes(state.equipped)&&(!costumes.find(c=>c.id===state.equipped)?.owner||costumes.find(c=>c.id===state.equipped)?.owner===selectedIdol)?state.equipped:'uniform');state.equipped=allowedCostume;state.prologueSeen=false;save();updateSoundButton();try{showPrologue();sfx('win');}catch(error){console.error('Prologue start failed:',error);$('setupError').textContent='開始処理でエラーが発生しました。ページを再読み込みしてください。';$('setupOverlay').classList.add('show');}});
+function startStorySafely(){
+ const setup=$('setupOverlay'),errorBox=$('setupError');
+ try{
+  const validIds=['mirai','reika','komugi'];
+  const selectedId=document.querySelector('.idol-pick.selected')?.dataset.idol;
+  const selectedIdol=validIds.includes(selectedId)?selectedIdolSafe(selectedId):'mirai';
+  const name=($('playerName')?.value||'').trim().slice(0,12)||'ルミ';
+  const signature=initialCostumeByIdol?.[selectedIdol]||initialCostumeByIdol?.mirai||'starter-mirai';
+  let firstIdol=null,selectedSave=null;
+  try{firstIdol=localStorage.getItem(SAVE_KEY+'-first-idol');}catch(e){}
+  try{const raw=localStorage.getItem(idolSaveKey(selectedIdol));if(raw){const parsed=JSON.parse(raw);if(parsed&&typeof parsed==='object'&&parsed.stats&&typeof parsed.stats==='object')selectedSave=parsed;}}catch(e){}
+  try{localStorage.setItem(SAVE_KEY+'-fairy-name',name);if(!firstIdol){firstIdol=selectedIdol;localStorage.setItem(SAVE_KEY+'-first-idol',firstIdol);}}catch(e){}
+  if(selectedSave){state={...freshState(name,selectedIdol),...selectedSave};state.idol=selectedIdol;state.name=name;state.fairyName=name;}
+  else{state=freshState(name,selectedIdol);state.tickets=1;state.logs=[];}
+  state.idol=selectedIdol;state.name=name;state.fairyName=name;
+  state.closet=Array.isArray(state.closet)?state.closet.filter(item=>costumes.some(c=>c.id===item)):['uniform'];
+  if(!state.closet.includes('uniform'))state.closet.unshift('uniform');
+  if(firstIdol===selectedIdol&&!state.closet.includes(signature))state.closet.push(signature);
+  const equipped=costumes.find(c=>c.id===state.equipped);
+  state.equipped=firstIdol===selectedIdol?signature:(state.closet.includes(state.equipped)&&(!equipped?.owner||equipped.owner===selectedIdol)?state.equipped:'uniform');
+  state.prologueSeen=false;
+  save();updateSoundButton();
+  showPrologue();sfx('win');
+  if($('storyScreen')&&!$('storyScreen').classList.contains('show')){$('storyScreen').classList.add('show');$('storyScreen').setAttribute('aria-hidden','false');}
+  setup?.classList.remove('show');
+ }catch(err){
+  console.error('Étoile Academy start fallback:',err);
+  try{
+   const fallbackId='mirai',name=($('playerName')?.value||'').trim().slice(0,12)||'ルミ';
+   state=freshState(name,fallbackId);state.tickets=1;state.logs=[];state.closet=['uniform',initialCostumeByIdol?.mirai||'starter-mirai'];state.equipped=initialCostumeByIdol?.mirai||'starter-mirai';state.prologueSeen=false;
+   try{save()}catch(e){}
+   showPrologue();
+   if($('storyScreen')){$('storyScreen').classList.add('show');$('storyScreen').setAttribute('aria-hidden','false');}
+   setup?.classList.remove('show');
+  }catch(fallbackError){
+   console.error('Étoile Academy fallback failed:',fallbackError);
+   if(errorBox)errorBox.textContent='開始処理を復旧できませんでした。ページを再読み込みしてください。';
+   setup?.classList.add('show');
+  }
+ }
+}
+function selectedIdolSafe(id){return ['mirai','reika','komugi'].includes(id)?id:'mirai';}
+function bindSetupControls(){
+ const root=$('setupOverlay');if(!root||root.dataset.setupControlsBound==='1')return;
+ root.dataset.setupControlsBound='1';
+ root.addEventListener('click',event=>{
+  const idolButton=event.target.closest?.('.idol-pick');
+  if(idolButton&&root.contains(idolButton)){
+   root.querySelectorAll('.idol-pick').forEach(button=>button.classList.toggle('selected',button===idolButton));
+   renderCostumeChoices();return;
+  }
+  const begin=event.target.closest?.('#beginGame');
+  if(begin&&root.contains(begin)){event.preventDefault();startStorySafely();}
+ });
+}
 const resetButton = $('resetGame');
 if (resetButton) {
  resetButton.addEventListener('click',resetToSetup);
@@ -726,11 +781,12 @@ window.EtoileGame = {
  }
 };
 function boot(){
+ bindSetupControls();
  const eventOverlay=$('eventOverlay');if(eventOverlay){eventOverlay.classList.remove('show');eventOverlay.hidden=true;}
  const prepOverlay=$('productionPrepOverlay');if(prepOverlay)prepOverlay.classList.remove('show');
  state=loadState();updateDeveloperButton();if(state&&typeof state.productionActive!=='boolean'){state.productionActive=false;save();}updateSoundButton();syncProductionNavigation();bindDynamic();
  if(state&&state.stats){if(!state.eventDays)state.eventDays=[];if(!state.fairyName||!state.prologueSeen){prepareIntro();return;}$('setupOverlay').classList.remove('show');if(state.ending){showFestivalEnding();}else{renderHome();renderPlan();renderStory();renderLive();renderCloset();showScreen('home');}}
  else{prepareIntro();}
 }
-boot();
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',boot,{once:true});}else{boot();}
 })();
