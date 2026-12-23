@@ -37,9 +37,9 @@ function idolPortrait(id, extra=''){const x=idols[id];return ['mirai','reika','k
 const initialCostumeByIdol = {mirai:'starter-mirai',reika:'starter-reika',komugi:'starter-komugi'};
 const costumes = [
  {id:'uniform',name:'はじまりの制服',emoji:'🎀',rarity:'N',desc:'基本の衣装。どんな一日にも似合う。',bonus:0},
- {id:'starter-mirai',name:'淡恋チェリー',emoji:'🍒',rarity:'SSR',desc:'ボーカル系カードの獲得ポイント +5。',bonus:0,owner:'mirai'},
- {id:'starter-reika',name:'蝶の舞',emoji:'🦋',rarity:'SSR',desc:'最初のビジュアルターンに「完璧主義」を1回生成。',bonus:0,owner:'reika'},
- {id:'starter-komugi',name:'輝く向日葵ワンピース',emoji:'🌻',rarity:'SSR',desc:'ダンス系カードはターンごとに +2pt（最大+20pt）。最終ターンはさらに +2pt。',bonus:0,owner:'komugi'},
+ {id:'starter-mirai',name:'淡恋チェリー',emoji:'🍒',rarity:'SSR',desc:'ボーカルカードの獲得ポイント +5。',bonus:0,owner:'mirai'},
+ {id:'starter-reika',name:'蝶の舞',emoji:'🦋',rarity:'SSR',desc:'ビジュアルターンに「完璧主義」を手札へ生成。基礎15点、30%でさらに+5点。使用数+1。1回だけ。',bonus:0,owner:'reika'},
+ {id:'starter-komugi',name:'輝く向日葵ワンピース',emoji:'🌻',rarity:'SSR',desc:'ダンスカードのみ毎ターン+2点（累計+20点まで）。最終ターンはさらに+2点。',bonus:0,owner:'komugi'},
  {id:'starlight',name:'スターライト',emoji:'🌟',rarity:'R',desc:'歌の評価が少し上がるステージ衣装。',bonus:2},
  {id:'moon',name:'ムーンリット',emoji:'🌙',rarity:'SR',desc:'集中力が増す夜色の衣装。',bonus:4},
  {id:'crown',name:'プリズムクラウン',emoji:'👑',rarity:'SSR',desc:'大舞台で伝説を作る特別な衣装。',bonus:7},
@@ -71,7 +71,7 @@ function freshState(name='ルミ', idol='mirai') {
  const fresh={name:name||'ルミ',idol,fairyName:name||'ルミ',fairyLevel:fairyMeta.level,fairyXp:fairyMeta.xp,skillUses:{reika:0},prologueSeen:false,productionActive:false,stamina:3,staminaUpdatedAt:Date.now(),day:1,stats,fans:0,jewels:100,money:500,tickets:1,costumeCoins:0,costumeSkillLevels:{uniform:0,[starter]:0},lessonLevels:{vocal:1,dance:1,charm:1},exLessonLevel:0,costumeLevels:{uniform:0,[starter]:0},runCount:0,actions:4,doneActions:[],sessionStarted:false,lessonIndex:0,lessonPhase:'lesson',lessonSchedule:[],supportHand:[],storyIndex:0,storySeen:[],logs:[],eventDays:[],closet:['uniform'],equipped:'uniform',pendingStarter:starter,ending:false,won:false,liveAttempted:false,liveScore:0,sfx:localStorage.getItem(SOUND_KEY)!=='off'};
  prepareLessonDay(fresh);return fresh;
 }
-function loadState(){try{const activeIdol=localStorage.getItem(ACTIVE_IDOL_KEY);const raw=developerMode?localStorage.getItem(DEV_SAVE_KEY):((activeIdol&&localStorage.getItem(idolSaveKey(activeIdol)))||localStorage.getItem(SAVE_KEY));if(!raw)return null;const s=JSON.parse(raw);if(!s||!s.stats||!Number.isFinite(s.day))return null;if(s.idol==='meru')s.idol='reika';if(s.idol==='setsuna')s.idol='komugi';if(!idols[s.idol])s.idol='mirai';s.closet=Array.isArray(s.closet)?s.closet:['uniform'];const starter=initialCostumeByIdol[s.idol]||'starter-mirai';s.closet=Array.isArray(s.closet)?s.closet.filter(id=>costumes.some(c=>c.id===id)):['uniform'];if(!s.equipped||!s.closet.includes(s.equipped))s.equipped='uniform';s.costumeLevels=s.costumeLevels||{uniform:0};if(!(starter in s.costumeLevels))s.costumeLevels[starter]=0;s.costumeCoins=Number.isFinite(s.costumeCoins)?Math.max(0,s.costumeCoins):0;s.costumeSkillLevels=s.costumeSkillLevels&&typeof s.costumeSkillLevels==='object'?s.costumeSkillLevels:{};Object.values(initialCostumeByIdol).forEach(id=>{if(!Number.isFinite(s.costumeSkillLevels[id]))s.costumeSkillLevels[id]=0;});if(!Number.isFinite(s.costumeSkillLevels.uniform))s.costumeSkillLevels.uniform=0;s.money=Number.isFinite(s.money)?s.money:500;s.tickets=Number.isFinite(s.tickets)?s.tickets:1;s.fairyName=typeof s.fairyName==='string'&&s.fairyName?s.fairyName:(s.name||'ルミ');s.name=s.fairyName;s.prologueSeen=!!s.prologueSeen;s.productionActive=!!s.productionActive;s.stamina=Number.isFinite(s.stamina)?Math.max(0,Math.min(3,s.stamina)):3;s.staminaUpdatedAt=Number.isFinite(s.staminaUpdatedAt)?s.staminaUpdatedAt:Date.now();s.lessonLevels=s.lessonLevels||{vocal:1,dance:1,charm:1};if(!Array.isArray(s.lessonSchedule)||s.lessonSchedule.length!==4){prepareLessonDay(s);}else{s.lessonIndex=Math.max(0,Math.min(4,Number(s.lessonIndex)||0));s.lessonPhase=s.lessonPhase==='support'?'support':(s.lessonIndex>=4?'complete':'lesson');s.supportHand=Array.isArray(s.supportHand)?s.supportHand:[];s.actions=Math.max(0,4-s.lessonIndex);}s.exLessonLevel=Number.isFinite(s.exLessonLevel)?Math.max(0,Math.min(10,s.exLessonLevel)):0;s.costumeLevels=s.costumeLevels||{uniform:0};s.runCount=Number.isFinite(s.runCount)?s.runCount:0;s.lifetimeFans=Number.isFinite(s.lifetimeFans)?s.lifetimeFans:s.fans||0;s.skillUses=s.skillUses&&typeof s.skillUses==='object'?s.skillUses:{reika:0};s.skillUses.reika=Math.max(0,Number(s.skillUses.reika)||0);const fairyMeta=getFairyMeta();s.fairyLevel=fairyMeta.level;s.fairyXp=fairyMeta.xp;return s;}catch(e){return null;}}
+function loadState(){try{const activeIdol=localStorage.getItem(ACTIVE_IDOL_KEY);const raw=developerMode?localStorage.getItem(DEV_SAVE_KEY):((activeIdol&&localStorage.getItem(idolSaveKey(activeIdol)))||localStorage.getItem(SAVE_KEY));if(!raw)return null;const s=JSON.parse(raw);if(!s||!s.stats||!Number.isFinite(s.day))return null;if(s.idol==='meru')s.idol='reika';if(s.idol==='setsuna')s.idol='komugi';if(!idols[s.idol])s.idol='mirai';s.closet=Array.isArray(s.closet)?s.closet:['uniform'];const starter=initialCostumeByIdol[s.idol]||'starter-mirai';s.closet=Array.isArray(s.closet)?s.closet.filter(id=>costumes.some(c=>c.id===id)):['uniform'];if(!s.equipped||!s.closet.includes(s.equipped))s.equipped='uniform';s.costumeLevels=s.costumeLevels||{uniform:0};if(!(starter in s.costumeLevels))s.costumeLevels[starter]=0;s.costumeCoins=Number.isFinite(s.costumeCoins)?Math.max(0,s.costumeCoins):0;s.costumeSkillLevels={};s.costumeLevels={};s.money=Number.isFinite(s.money)?s.money:500;s.tickets=Number.isFinite(s.tickets)?s.tickets:1;s.fairyName=typeof s.fairyName==='string'&&s.fairyName?s.fairyName:(s.name||'ルミ');s.name=s.fairyName;s.prologueSeen=!!s.prologueSeen;s.productionActive=!!s.productionActive;s.stamina=Number.isFinite(s.stamina)?Math.max(0,Math.min(3,s.stamina)):3;s.staminaUpdatedAt=Number.isFinite(s.staminaUpdatedAt)?s.staminaUpdatedAt:Date.now();s.lessonLevels=s.lessonLevels||{vocal:1,dance:1,charm:1};if(!Array.isArray(s.lessonSchedule)||s.lessonSchedule.length!==4){prepareLessonDay(s);}else{s.lessonIndex=Math.max(0,Math.min(4,Number(s.lessonIndex)||0));s.lessonPhase=s.lessonPhase==='support'?'support':(s.lessonIndex>=4?'complete':'lesson');s.supportHand=Array.isArray(s.supportHand)?s.supportHand:[];s.actions=Math.max(0,4-s.lessonIndex);}s.exLessonLevel=Number.isFinite(s.exLessonLevel)?Math.max(0,Math.min(10,s.exLessonLevel)):0;s.costumeLevels=s.costumeLevels||{uniform:0};s.runCount=Number.isFinite(s.runCount)?s.runCount:0;s.lifetimeFans=Number.isFinite(s.lifetimeFans)?s.lifetimeFans:s.fans||0;s.skillUses=s.skillUses&&typeof s.skillUses==='object'?s.skillUses:{reika:0};s.skillUses.reika=Math.max(0,Number(s.skillUses.reika)||0);const fairyMeta=getFairyMeta();s.fairyLevel=fairyMeta.level;s.fairyXp=fairyMeta.xp;return s;}catch(e){return null;}}
 const STAMINA_MAX=3, STAMINA_INTERVAL=30*60*1000;
 function recoverStamina(){if(!state)return;const now=Date.now();state.stamina=Math.max(0,Math.min(STAMINA_MAX,Number(state.stamina)||0));state.staminaUpdatedAt=Number(state.staminaUpdatedAt)||now;if(state.stamina<STAMINA_MAX){const recovered=Math.floor((now-state.staminaUpdatedAt)/STAMINA_INTERVAL);if(recovered>0){state.stamina=Math.min(STAMINA_MAX,state.stamina+recovered);state.staminaUpdatedAt=state.stamina>=STAMINA_MAX?now:state.staminaUpdatedAt+recovered*STAMINA_INTERVAL;}}else state.staminaUpdatedAt=now;}
 function staminaLabel(){recoverStamina();if(state.stamina>=STAMINA_MAX)return '全回復';const mins=Math.max(0,Math.ceil((STAMINA_INTERVAL-(Date.now()-state.staminaUpdatedAt))/60000));return '次の回復まで '+Math.floor(mins/60)+'時間'+String(mins%60).padStart(2,'0')+'分';}
@@ -336,34 +336,18 @@ function renderGacha(){
  const pool=gachaPool();
  const rarityRows=['SSR','SR','R'].map(rarity=>'<tr><th>'+rarity+'</th><td>'+GACHA_RATES[rarity].toFixed(2)+'%</td></tr>').join('');
  const itemRows=pool.map(c=>'<tr><th>'+esc(c.name)+'</th><td>'+c.rarity+'</td><td>'+gachaCostumeRate(c,pool).toFixed(2)+'%</td></tr>').join('');
- $('screen-gacha').innerHTML='<div class="section-head"><div class="eyebrow">COSTUME GACHA</div><h2>衣装ガチャ</h2><p>チケットを使って新しい衣装を獲得しよう。すでに持っている衣装が出た場合はレア度に応じた衣装コインに変換される。</p></div><div class="gacha-stage"><div class="gacha-stage-art">✧</div><div class="eyebrow">ÉTOILE COSTUME COLLECTION</div><h2>新しい輝きを、その手に。</h2><div class="gacha-banner">✦　COSTUME COLLECTION　✦</div><p>所持チケット：<strong>'+(state.tickets||0)+'</strong> 枚　／　ジュエル：<strong>'+state.jewels+'</strong>　／　衣装コイン：<strong>'+state.costumeCoins+'</strong></p><div class="gacha-actions"><button class="primary" data-gacha '+((state.tickets||0)<1?'disabled':'')+'>1回ガチャを引く　🎟️ ×1</button><button class="secondary" data-buy-ticket '+(state.jewels<35?'disabled':'')+'>チケット交換　💎35</button></div><button class="secondary" type="button" data-gacha-rates aria-expanded="false">提供割合</button><div id="gachaRatesPanel" class="gacha-info card" hidden><h3>提供割合</h3><p>1回ごとの抽選確率です。レアリティ抽選後、そのレアリティに含まれる衣装から均等に1種類を抽選します。</p><h4>レアリティ別</h4><table><thead><tr><th>レアリティ</th><th>提供割合</th></tr></thead><tbody>'+rarityRows+'</tbody></table><h4>衣装別</h4><table><thead><tr><th>衣装名</th><th>レアリティ</th><th>提供割合</th></tr></thead><tbody>'+itemRows+'</tbody></table><p>・1回につきチケット1枚を消費します。チケットはジュエル35個で1枚交換できます。<br>・「はじまりの制服」は抽選対象外です。<br>・同じ衣装が重複して当選する場合があります。重複時はSSR：衣装コイン30枚、SR：18枚、R：8枚に変換されます。<br>・現在、回数による確定枠や天井はありません。<br>・開催期間の設定はなく、常設のガチャです。</p></div><div id="gachaResult" class="notice" style="display:none"></div></div><div class="gacha-info card"><h3>ガチャについて</h3><p>衣装が重複した場合はレア度に応じた衣装コインに変換されるよ。獲得した衣装は「衣装ルーム」でスキルを強化できる。</p></div>';
-}
-function costumeSkillInfo(costume){
- const level=Math.max(0,Math.min(10,Number((state.costumeSkillLevels||{})[costume.id])||0));
- const special={
-  'starter-mirai':{type:'vocal',label:'ボーカル',description:'ボーカル系カードの獲得ポイント +5'},
-  'starter-reika':{type:'charm',label:'ビジュアル',description:'最初のビジュアルターンに「完璧主義」を1回生成'},
-  'starter-komugi':{type:'dance',label:'ダンス',description:'ターンごとにダンス系カード +2pt（最大+20pt）。最終ターンはさらに +2pt'}
- }[costume.id];
- if(special){
-  const bonus=special.type==='vocal'?5:special.type==='dance'?2:15;
-  return {level,max:10,special:true,label:special.label,description:special.description,bonus,next:'固有スキル'};
- }
- return {level,max:10,special:false,label:'衣装ボーナス',description:'ライブで獲得するポイントに加算',bonus:costume.bonus+level*2,next:'強化1回につきボーナス +2'};
+ $('screen-gacha').innerHTML='<div class="section-head"><div class="eyebrow">COSTUME GACHA</div><h2>衣装ガチャ</h2><p>チケットを使って新しい衣装を獲得しよう。すでに持っている衣装が出た場合はレア度に応じた衣装コインに変換される。</p></div><div class="gacha-stage"><div class="gacha-stage-art">✧</div><div class="eyebrow">ÉTOILE COSTUME COLLECTION</div><h2>新しい輝きを、その手に。</h2><div class="gacha-banner">✦　COSTUME COLLECTION　✦</div><p>所持チケット：<strong>'+(state.tickets||0)+'</strong> 枚　／　ジュエル：<strong>'+state.jewels+'</strong>　／　衣装コイン：<strong>'+state.costumeCoins+'</strong></p><div class="gacha-actions"><button class="primary" data-gacha '+((state.tickets||0)<1?'disabled':'')+'>1回ガチャを引く　🎟️ ×1</button><button class="secondary" data-buy-ticket '+(state.jewels<35?'disabled':'')+'>チケット交換　💎35</button></div><button class="secondary" type="button" data-gacha-rates aria-expanded="false">提供割合</button><div id="gachaRatesPanel" class="gacha-info card" hidden><h3>提供割合</h3><p>1回ごとの抽選確率です。レアリティ抽選後、そのレアリティに含まれる衣装から均等に1種類を抽選します。</p><h4>レアリティ別</h4><table><thead><tr><th>レアリティ</th><th>提供割合</th></tr></thead><tbody>'+rarityRows+'</tbody></table><h4>衣装別</h4><table><thead><tr><th>衣装名</th><th>レアリティ</th><th>提供割合</th></tr></thead><tbody>'+itemRows+'</tbody></table><p>・1回につきチケット1枚を消費します。チケットはジュエル35個で1枚交換できます。<br>・「はじまりの制服」は抽選対象外です。<br>・同じ衣装が重複して当選する場合があります。重複時はSSR：衣装コイン30枚、SR：18枚、R：8枚に変換されます。<br>・現在、回数による確定枠や天井はありません。<br>・開催期間の設定はなく、常設のガチャです。</p></div><div id="gachaResult" class="notice" style="display:none"></div></div><div class="gacha-info card"><h3>ガチャについて</h3><p>衣装が重複した場合はレア度に応じた衣装コインに変換されるよ。</p></div>';
 }
 function renderCloset(){
- state.costumeCoins=Number(state.costumeCoins)||0;
- state.costumeSkillLevels=state.costumeSkillLevels||{};
  const owned=costumes.filter(c=>state.closet.includes(c.id)||!!c.owner);
  const rarityOrder={SSR:0,SR:1,R:2,N:3};
  const sorted=[...owned].sort((a,b)=>{
   if(closetSort==='rarity')return (rarityOrder[a.rarity]??9)-(rarityOrder[b.rarity]??9)||a.name.localeCompare(b.name,'ja');
   if(closetSort==='name')return a.name.localeCompare(b.name,'ja');
-  if(closetSort==='level')return (Number(state.costumeSkillLevels[b.id])||0)-(Number(state.costumeSkillLevels[a.id])||0)|| (rarityOrder[a.rarity]??9)-(rarityOrder[b.rarity]??9);
   return costumes.indexOf(a)-costumes.indexOf(b);
  });
  const sortButton=(value,label)=>'<button type="button" class="'+(closetSort===value?'primary':'secondary')+'" data-closet-sort="'+value+'">'+label+'</button>';
- $('screen-closet').innerHTML='<div class="section-head"><div class="eyebrow">COSTUME COLLECTION</div><h2>衣装ルーム</h2><p>衣装のスキルを強化しよう。着用する衣装は活動開始前の準備画面で選べるよ。</p></div><div class="section-title"><h3>衣装コイン　'+state.costumeCoins+' 枚</h3></div><div class="closet-sort-controls"><span class="subcopy">並び替え：</span>'+sortButton('default','初期順')+sortButton('rarity','レア度順')+sortButton('name','名前順')+sortButton('level','スキルLv順')+'</div><div class="closet-grid">'+sorted.map(c=>{const skill=costumeSkillInfo(c);const cost=10+skill.level*5;const effect=skill.special?skill.label+'系カード '+(c.id==='starter-reika'?'完璧主義カード 基礎 '+skill.bonus+'pt': '獲得ポイント +'+skill.bonus):'現在の衣装ボーナス +'+skill.bonus;return '<div class="costume-card '+(state.equipped===c.id?'equipped':'')+'"><div class="costume-art">'+c.emoji+'</div><span class="rarity">'+c.rarity+' · BONUS +'+c.bonus+'</span><h3>'+c.name+'</h3><p>'+c.desc+'</p><p class="subcopy">'+(state.equipped===c.id?'現在の育成で選択中':(c.owner?'アイドル固有衣装':'未装備'))+'</p><p class="subcopy">'+skill.description+'<br>'+effect+'<br>スキル Lv.'+skill.level+'/10</p><button class="primary" data-upgrade-costume-skill="'+c.id+'" '+(skill.level>=10||state.costumeCoins<cost?'disabled':'')+'>衣装スキル強化（コイン '+cost+'枚）</button></div>';}).join('')+'</div><div class="notice">アイドル固有衣装は、担当アイドルや着用状態に関係なく全員分表示・強化できるよ。固有SSRは衣装ボーナス +7 に加えて、それぞれ固有スキルが発動するよ。</div>';
+ $('screen-closet').innerHTML='<div class="section-head"><div class="eyebrow">COSTUME COLLECTION</div><h2>衣装ルーム</h2><p>所持している衣装を確認できるよ。着用する衣装は活動開始前の準備画面で選べるよ。</p></div><div class="closet-sort-controls"><span class="subcopy">並び替え：</span>'+sortButton('default','初期順')+sortButton('rarity','レア度順')+sortButton('name','名前順')+'</div><div class="closet-grid">'+sorted.map(c=>'<div class="costume-card '+(state.equipped===c.id?'equipped':'')+'"><div class="costume-art">'+c.emoji+'</div><span class="rarity">'+c.rarity+'</span><h3>'+c.name+'</h3><p>'+c.desc+'</p><p class="subcopy">'+(state.equipped===c.id?'現在の育成で選択中':(c.owner?'アイドル固有衣装':'未装備'))+'</p></div>').join('')+'</div><div class="notice">衣装レベル・スキル強化はありません。初期SSRの効果は担当アイドル固有の効果として固定されています。</div>';
 }
 function totalPower(){return Math.round((state.stats.vocal+state.stats.dance+state.stats.charm)/3+state.stats.bond*.18);}
 function rivalPower(){return 25+Math.min(45,state.day*5);}
@@ -422,7 +406,7 @@ const cardPool=[
 function drawHand(turn=0){
  const costume=costumes.find(x=>x.id===state.equipped);
  return Array.from({length:3},()=>{const c={...cardPool[Math.floor(Math.random()*cardPool.length)]};
-  if(costume?.id==='starter-komugi'&&c.type==='dance'){
+  if(state.idol==='komugi'&&c.type==='dance'){
    const accumulated=Math.min(20,(turn+1)*2);
    const finalBonus=turn===battle.turnCount-1?2:0;
    c.base+=accumulated+finalBonus;
@@ -433,7 +417,7 @@ function drawHand(turn=0){
 function prepareBattleTurn(){
  const type=liveTurnType(battle.turn);battle.turnType=type;battle.playsThisTurn=0;battle.maxPlaysThisTurn=1;
  battle.hand=drawHand(battle.turn);
- if(type==='charm'&&state.equipped==='starter-reika'&&!battle.reikaSkillUsed){
+ if(type==='charm'&&state.idol==='reika'&&!battle.reikaSkillUsed){
   battle.hand.push({name:'完璧主義',type:'charm',icon:'🦋',base:15,desc:'基礎15pt。30%の確率でさらに+5pt。使用すると、このターンにもう1枚使える。',special:'reika'});
   battle.maxPlaysThisTurn=2;battle.reikaSkillUsed=true;
   battle.log='ビジュアルターン！「完璧主義」が手札に加わった。カードを2枚使えるよ。';
@@ -456,13 +440,13 @@ function playCard(i){
  if(!battle||battle.finished||battle.waiting)return;
  const c=battle.hand[i];if(!c)return;
  const stat=state.stats[c.type]||0;
- const costume=costumes.find(x=>x.id===state.equipped),skill=costume?costumeSkillInfo(costume):null;
+ const costume=costumes.find(x=>x.id===state.equipped);
  const isReikaSpecial=c.special==='reika';
  let points=isReikaSpecial?c.base:c.base+Math.floor(stat*.42)+Math.floor(state.stats.bond*.12);
  if(!isReikaSpecial){
   if(!['starter-mirai','starter-reika','starter-komugi'].includes(costume?.id))points+=(costume?.bonus||0);
   points+=Math.max(0,getFairyMeta().level-1)*2;
-  if(c.type==='vocal'&&costume?.id==='starter-mirai'){points+=5;}
+  if(c.type==='vocal'&&state.idol==='mirai'){points+=5;}
  }
  let comboText='';
  if(isReikaSpecial&&Math.random()<.3){points+=5;comboText+=' 完璧主義が発動！ +5pt';}
@@ -527,7 +511,7 @@ function startProduction(){
  const next=freshState(name,idol);
  recoverStamina();if((state.stamina??3)<1){toast('スタミナが足りないよ。時間が経つと回復するよ。');return;}next.stamina=Math.max(0,(state.stamina??3)-1);next.staminaUpdatedAt=state.stamina>=STAMINA_MAX?Date.now():state.staminaUpdatedAt;next.productionActive=true;next.prologueSeen=true;next.runCount=(old.runCount||0)+(old.productionActive?0:1);
  next.jewels=old.jewels??100;next.money=old.money??500;next.tickets=old.tickets??1;next.costumeCoins=Number(old.costumeCoins)||0;
- next.closet=[...new Set(old.closet||['uniform'])];next.costumeSkillLevels={...(old.costumeSkillLevels||{})};next.costumeLevels={...(old.costumeLevels||{})};next.lessonLevels={...(old.lessonLevels||{vocal:1,dance:1,charm:1})};next.exLessonLevel=Number(old.exLessonLevel)||0;
+ next.closet=[...new Set(old.closet||['uniform'])];next.costumeSkillLevels={};next.costumeLevels={};next.lessonLevels={...(old.lessonLevels||{vocal:1,dance:1,charm:1})};next.exLessonLevel=Number(old.exLessonLevel)||0;
  next.lifetimeFans=old.lifetimeFans||old.fans||0;next.equipped=preparation.costume;
  if(!next.closet.includes(preparation.costume))next.closet.push(preparation.costume);
  next.stats[preparation.item]=clamp(next.stats[preparation.item]+5);
@@ -623,7 +607,7 @@ function bindDynamic(){
   if(b.hasAttribute('data-start-live')){if(!state.productionActive){toast('活動開始後に挑戦できるよ。');return;}startLive();return;}if(b.hasAttribute('data-start-festival')){if(!state.productionActive)return;startLive(true);return;}if(b.hasAttribute('data-festival-ending')){if(!state.productionActive)return;state.ending=true;state.productionActive=false;save();showFestivalEnding();return;}
   if(b.dataset.playCard!==undefined){playCard(Number(b.dataset.playCard));return;}
   if(b.hasAttribute('data-next-turn')){finishCardTurn();return;}
-  if(b.dataset.closetSort){closetSort=b.dataset.closetSort;renderCloset();return;}if(b.dataset.upgradeCostumeSkill){const id=b.dataset.upgradeCostumeSkill;const costume=costumes.find(c=>c.id===id);if(!costume||(!costume.owner&&!state.closet.includes(id)))return;state.costumeSkillLevels=state.costumeSkillLevels||{};const lv=Math.max(0,Number(state.costumeSkillLevels[id])||0);const cost=10+lv*5;if(lv>=10){toast('この衣装スキルは最大レベルだよ。');return;}if((Number(state.costumeCoins)||0)<cost){toast('衣装コインが足りないよ。');return;}state.costumeCoins-=cost;state.costumeSkillLevels[id]=lv+1;save();renderCloset();renderGacha();toast(costume.name+'の衣装スキルがLv.'+(lv+1)+'になったよ！');return;}
+  if(b.dataset.closetSort){closetSort=b.dataset.closetSort;renderCloset();return;}
   if(b.hasAttribute('data-gacha-rates')){const panel=$('gachaRatesPanel');if(panel){panel.hidden=!panel.hidden;b.setAttribute('aria-expanded',String(!panel.hidden));b.textContent=panel.hidden?'提供割合':'提供割合を閉じる';}return;}if(b.hasAttribute('data-gacha')){pullGacha();return;}
   if(b.hasAttribute('data-buy-ticket')){if(state.jewels<35)return;state.jewels-=35;state.tickets=(state.tickets||0)+1;save();renderGacha();$('jewelCount').textContent=state.jewels;toast('チケットを1枚交換したよ！');return;}
   if(b.hasAttribute('data-restart')){resetToSetup();return;}
