@@ -102,7 +102,7 @@ function showPrologue(returnTo='home'){
  const genericPages=['私が＋IDOL＋と出会った日、＋IDOL＋は自分の夢について話してくれた。','あなた「これからも、そばで応援させてね。」\n\n＋IDOL＋「うん。よろしくね！」','＊　＊　＊\n\n時が過ぎ、＋IDOL＋はアイドル養成学園に入学した。','＋IDOL＋「ここからが本番だね。」\n\nあなた「一緒に、一歩ずつ進んでいこう。」\n\n――＋IDOL＋と妖精の、新しい毎日が始まる。'];
  const sourcePages=prologuePages[idol]||genericPages;
  // Keep the original wording, but show only one sentence at a time.
- const pages=sourcePages.flatMap(page=>page.split(/\n\n+/).flatMap(paragraph=>paragraph.match(/[^。！？]+(?:。|！|？)(?:」)?|[^。！？]+$/g)||[]).map(line=>line.trim()).filter(Boolean));
+  const paragraphSeparator=new RegExp("\\n\\n+");const sentencePattern=new RegExp("[^。！？]+(?:。|！|？)(?:」)?|[^。！？]+$","g");const pages=sourcePages.flatMap(page=>page.split(paragraphSeparator).flatMap(paragraph=>paragraph.match(sentencePattern)||[]).map(line=>line.trim()).filter(Boolean));
  let index=0;
  $('setupOverlay').classList.remove('show');
  const screen=$('storyScreen');screen.classList.add('show');screen.setAttribute('aria-hidden','false');
@@ -304,7 +304,7 @@ function renderLive(){
  if(!battle&&!state.ending&&state.actions>0){live.innerHTML='<div class="empty-state">今日の4回のレッスンを終えると、オーディションに参加できるよ。<br>残りレッスン：'+state.actions+'回</div>';return;}
  if(battle&&!battle.finished){
   const turnLabel=LIVE_TURN_LABELS[battle.turnType]||'ライブ';
-  const effect=battle.effect?'<div class="battle-skill-effect"><span>'+battle.effect.icon+'</span><div><strong>'+battle.effect.title</strong><small>'+battle.effect.detail+'</small></div></div>':'';
+  const effect=battle.effect?'<div class="battle-skill-effect"><span>'+battle.effect.icon+'</span><div><strong>'+battle.effect.title+'</strong><small>'+battle.effect.detail+'</small></div></div>':'';
   live.innerHTML='<div class="production-heading"><div class="section-head"><div class="eyebrow">'+(battle.mode==='festival'?'FINAL AUDITION':'AUDITION BATTLE')+' · TURN '+(battle.turn+1)+' / '+battle.turnCount+'</div><h2>'+turnLabel+'ターン</h2><p>手札は全分野からランダム。ターンの分野に関係なく、好きなカードを選べるよ。'+(battle.maxPlaysThisTurn>1?'このターンは2枚使える！':'')+'</p></div><div class="live-stage"><div class="eyebrow">LIVE BATTLE · VS RINNE</div><h2>スポットライトは、誰のもの？</h2><p>'+battle.turnCount+'ターンの合計スコアで勝負。ライバルのスコアは固定。</p><div class="live-metrics"><div class="live-metric"><small>あなた</small><strong>'+battle.player+'</strong></div><div class="live-metric"><small>凛音</small><strong>'+battle.rival+'</strong></div><div class="live-metric"><small>コンボ</small><strong>'+battle.combo+'x</strong></div></div>'+effect+'<div class="performance-options">'+battle.hand.map((c,i)=>'<button class="performance-card '+(battle.selectedCardIndex===i?'card-selected':'')+'" data-play-card="'+i+'" '+(battle.cardSelectionPending?'disabled':'')+' aria-pressed="'+(battle.selectedCardIndex===i?'true':'false')+'"><span class="picon">'+c.icon+'</span><strong>'+c.name+'</strong><small>'+LIVE_CARD_LABELS[c.type]+' · 基礎 '+c.base+'pt<br>'+c.desc+'</small></button>').join('')+'</div><div class="live-log" id="battleLog">'+esc(battle.log||'手札から1枚選ぼう。')+'</div>'+(battle.waiting?'<button class="primary wide" data-next-turn>'+(battle.turn>=battle.turnCount-1?'結果を見る →':'次のターンへ →')+'</button>':'')+'</div><button class="secondary production-menu-button" data-open-production-menu>メニュー ☰</button></div>';
   return;
  }
@@ -354,7 +354,7 @@ function renderCloset(){
 }
 function totalPower(){return Math.round((state.stats.vocal+state.stats.dance+state.stats.charm)/3+state.stats.bond*.18);}
 function rivalPower(){return 25+Math.min(45,state.day*5);}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function esc(s){return String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');}
 function addLog(icon,text){state.logs.push({icon,text});if(state.logs.length>30)state.logs.shift();}
 function applyChoice(key,amount,text){if(key==='fans')state.fans+=amount;else if(key==='jewels')state.jewels+=amount;else state.stats[key]=clamp(state.stats[key]+amount);addLog(key==='fans'?'💗':key==='bond'?'♡':'✦',text);save();}
 function beginDay(){if(!state.productionActive)return;prepareLessonDay(state);state.sessionStarted=true;state.liveAttempted=false;state.liveScore=0;battle=null;state.eventDays=state.eventDays||[];save();showScreen('plan');if(state.day<7&&!state.eventDays.includes(state.day)){state.eventDays.push(state.day);const ev=eventPool[Math.floor(Math.random()*eventPool.length)];pendingEvent=ev;showEvent(ev);}else{toast('DAY '+state.day+' 開始！今日のレッスンを見守ろう。');}}
@@ -606,7 +606,6 @@ function handleDeveloperAction(action){
 }
 
 let dynamicDelegateBound=false;
-let dynamicDelegateBound=false;
 function bindDynamic(){
  if(dynamicDelegateBound)return;
  dynamicDelegateBound=true;
@@ -766,8 +765,8 @@ window.EtoileGame = {
  }
 };
 function boot(){
- bindDynamic();
  try{
+  bindDynamic();
   const eventOverlay=$('eventOverlay');if(eventOverlay){eventOverlay.classList.remove('show');eventOverlay.hidden=true;}
   const prepOverlay=$('productionPrepOverlay');if(prepOverlay)prepOverlay.classList.remove('show');
   state=loadState();
