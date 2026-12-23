@@ -141,3 +141,51 @@
 .battle-skill-effect small{font-size:.82rem;line-height:1.45;color:#766b87}
 @keyframes skill-effect-in{0%{opacity:0;transform:translateY(12px) scale(.94)}70%{opacity:1;transform:translateY(-2px) scale(1.015)}100%{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.performance-card.card-selected,.battle-skill-effect{animation:none}}
+
+
+/* Mobile audition layout: stack heading, battle panel and controls without
+   allowing the flex children to collapse into narrow columns. */
+@media(max-width:700px){
+  .production-heading{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:start;
+    gap:12px;
+  }
+  .production-heading>.section-head{
+    grid-column:1;
+    grid-row:1;
+    min-width:0;
+    margin:0;
+  }
+  .production-heading>.production-menu-button{
+    grid-column:2;
+    grid-row:1;
+    align-self:start;
+    margin:0;
+  }
+  .production-heading>.live-stage{
+    grid-column:1 / -1;
+    grid-row:2;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+  }
+  .production-heading .performance-options{
+    width:100%;
+    min-width:0;
+    grid-template-columns:minmax(0,1fr);
+  }
+  .production-heading .performance-card{
+    width:100%;
+    min-width:0;
+    display:grid;
+    grid-template-columns:36px minmax(0,1fr);
+    column-gap:10px;
+    align-items:center;
+    overflow-wrap:anywhere;
+  }
+  .production-heading .performance-card .picon{grid-row:span 2}
+  .production-heading .performance-card strong{margin:0;min-width:0}
+  .production-heading .performance-card small{min-width:0;margin-top:4px;line-height:1.6}
+}
