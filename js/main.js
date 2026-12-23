@@ -480,7 +480,7 @@ function playCard(i){
   const rival=Math.floor(target/battle.turnCount)+(battle.turn<target%battle.turnCount?1:0);
   battle.rival+=rival;
  }
- battle.hand.splice(i,1);battle.playsThisTurn++;
+ battle.hand.splice(i,1);battle.playsThisTurn++;battle.selectedCardIndex=-1;
  battle.log=c.name+'！ '+points+'pt獲得。'+(comboText||'')+(battle.playsThisTurn<battle.maxPlaysThisTurn?' あと1枚カードを使えるよ。':'');
  if(battle.playsThisTurn>=battle.maxPlaysThisTurn||!battle.hand.length){
   battle.waiting=true;
