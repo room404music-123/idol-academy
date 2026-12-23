@@ -307,7 +307,7 @@ function renderLive(){
  }
  if(battle&&battle.finished){
   const nextAction=battle.mode==='festival'?'<button class="primary wide" data-festival-ending>学園フェスの結果を見る →</button>':(state.day>=7?'<button class="primary wide" data-start-festival>学園フェス本番へ →</button>':'<button class="secondary wide" data-next-day>休んで次の日へ →</button>');
-  live.innerHTML='<div class="section-head"><div class="eyebrow">AUDITION RESULT</div><h2>ステージの結果</h2></div><div class="ending-card"><div class="end-icon">'+(battle.won?'🏆':'✨')+'</div><h2>'+(battle.won?'勝利！あなたたちのステージ！':'惜敗。でも、ここから強くなる。')+'</h2><p>最終スコア '+battle.player+' 対 '+battle.rival+'<br>ファン +'+battle.rewardFans+' · ジュエル +'+battle.rewardJewels+(battle.won?' · 絆 +3':' · 絆 +1')+'</p>'+(state.actions<=0&&!state.ending?nextAction:'')+'</div>';
+  live.innerHTML='<div class="section-head"><div class="eyebrow">AUDITION RESULT</div><h2>ステージの結果</h2></div><div class="ending-card"><div class="end-icon">'+(battle.won?'🏆':'✨')+'</div><h2>'+(battle.won?'勝利！あなたたちのステージ！':'惜敗。でも、ここから強くなる。')+'</h2><p>最終スコア '+(battle.mode==='festival'?battle.finalScore:battle.player)+' 対 '+battle.rival+'<br>ファン +'+battle.rewardFans+' · ジュエル +'+battle.rewardJewels+(battle.won?' · 絆 +3':' · 絆 +1')+'</p>'+(state.actions<=0&&!state.ending?nextAction:'')+'</div>';
   return;
  }
  live.innerHTML='<div class="section-head"><div class="eyebrow">AUDITION BATTLE · LIVE PERFORMANCE</div><h2>'+(state.ending?'学園フェスの結果':'オーディションに挑戦')+'</h2><p>能力と選択がスコアに反映される、ターン制の戦略バトル。勝てばファンとジュエルを獲得できる。</p></div><div class="live-stage"><div class="eyebrow">LIVE BATTLE · VS RINNE</div><h2>'+(state.day>=7?'学園フェス本番！':'校内オーディション')+'</h2><p>'+(state.day>=7?'7日間の努力を、最後のステージにぶつけよう。':'本番に向けて今の実力を試そう。')+' ライブ参加は1日1回。参加費は'+(state.day>=7?'無料（最終オーディション）':'💎10')+'。</p><div class="live-metrics"><div class="live-metric"><small>歌唱力</small><strong>'+state.stats.vocal+'</strong></div><div class="live-metric"><small>ダンス</small><strong>'+state.stats.dance+'</strong></div><div class="live-metric"><small>表現力</small><strong>'+state.stats.charm+'</strong></div></div><div class="live-log">相棒：'+esc(idols[state.idol].name)+' · 衣装：'+esc(costumes.find(c=>c.id===state.equipped)?.name||'はじまりの制服')+'<br>ターンはボーカル→ダンス→ビジュアル。手札は毎回、全分野からランダムに3枚。</div><button class="primary wide" data-start-live '+(state.liveAttempted||(state.day<7&&state.jewels<10)?'disabled':'')+'>'+(state.liveAttempted?'今日は挑戦済み':state.day>=7?'最終オーディションに参加する（無料）':'オーディションに参加する　💎10 →')+'</button>'+(state.day<7&&state.jewels<10?'<p class="notice">ジュエルが足りないよ。イベントなどで獲得しよう。</p>':'')+'</div>';
@@ -480,11 +480,13 @@ function playCard(i){
  if(battle.playsThisTurn>=battle.maxPlaysThisTurn||!battle.hand.length){
   battle.waiting=true;
   if(battle.turn>=battle.turnCount-1){
-   battle.finished=true;battle.won=battle.player>=battle.rival;
+   battle.finished=true;
+   battle.finalScore=battle.mode==='festival'?totalPower()+Math.floor(state.fans/10)+battle.player:battle.player;
+   battle.won=battle.finalScore>=battle.rival;
    const fans=battle.won?25:10,jewels=battle.won?30:20;
    state.fans+=fans;state.jewels+=jewels;state.money=(state.money||0)+(battle.won?180:100);
    state.tickets=(state.tickets||0)+(battle.won?2:1);state.stats.bond=clamp(state.stats.bond+(battle.won?3:1));
-   state.liveScore=battle.player;state.liveRivalScore=battle.rival;if(battle.mode==='festival'){state.festivalBattleCompleted=true;state.festivalScore=battle.player;state.festivalRivalScore=battle.rival;state.festivalWon=battle.won;}battle.rewardFans=fans;battle.rewardJewels=jewels;
+   state.liveScore=battle.player;state.liveRivalScore=battle.rival;if(battle.mode==='festival'){state.festivalBattleCompleted=true;state.festivalScore=battle.finalScore;state.festivalRivalScore=battle.rival;state.festivalWon=battle.won;}battle.rewardFans=fans;battle.rewardJewels=jewels;
    addLog(battle.won?'🏆':'♫','ライブ結果：'+(battle.won?'勝利':'惜敗')+'。ファン +'+fans+'、ジュエル +'+jewels+'。');
    save();sfx(battle.won?'win':'event');
   }
