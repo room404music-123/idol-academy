@@ -302,9 +302,8 @@ function renderLive(){
  if(!battle&&!state.ending&&state.actions>0){live.innerHTML='<div class="empty-state">今日の4回のレッスンを終えると、オーディションに参加できるよ。<br>残りレッスン：'+state.actions+'回</div>';return;}
  if(battle&&!battle.finished){
   const turnLabel=LIVE_TURN_LABELS[battle.turnType]||'ライブ';
-  const drawAnimation=!!battle.drawAnimationPending;battle.drawAnimationPending=false;
   const effect=battle.effect?'<div class="battle-skill-effect"><span>'+battle.effect.icon+'</span><div><strong>'+battle.effect.title</strong><small>'+battle.effect.detail+'</small></div></div>':'';
-  live.innerHTML='<div class="production-heading"><div class="section-head"><div class="eyebrow">'+(battle.mode==='festival'?'FINAL AUDITION':'AUDITION BATTLE')+' · TURN '+(battle.turn+1)+' / '+battle.turnCount+'</div><h2>'+turnLabel+'ターン</h2><p>手札は全分野からランダム。ターンの分野に関係なく、好きなカードを選べるよ。'+(battle.maxPlaysThisTurn>1?'このターンは2枚使える！':'')+'</p></div><div class="live-stage"><div class="eyebrow">LIVE BATTLE · VS RINNE</div><h2>スポットライトは、誰のもの？</h2><p>'+battle.turnCount+'ターンの合計スコアで勝負。ライバルのスコアは固定。</p><div class="live-metrics"><div class="live-metric"><small>あなた</small><strong>'+battle.player+'</strong></div><div class="live-metric"><small>凛音</small><strong>'+battle.rival+'</strong></div><div class="live-metric"><small>コンボ</small><strong>'+battle.combo+'x</strong></div></div>'+effect+'<div class="performance-options">'+battle.hand.map((c,i)=>'<button class="performance-card '+(drawAnimation?'card-draw-in':'')+'" style="--draw-order:'+i+'" data-play-card="'+i+'"><span class="picon">'+c.icon+'</span><strong>'+c.name+'</strong><small>'+LIVE_CARD_LABELS[c.type]+' · 基礎 '+c.base+'pt<br>'+c.desc+'</small></button>').join('')+'</div><div class="live-log" id="battleLog">'+esc(battle.log||'手札から1枚選ぼう。')+'</div>'+(battle.waiting?'<button class="primary wide" data-next-turn>'+(battle.turn>=battle.turnCount-1?'結果を見る →':'次のターンへ →')+'</button>':'')+'</div><button class="secondary production-menu-button" data-open-production-menu>メニュー ☰</button></div>';
+  live.innerHTML='<div class="production-heading"><div class="section-head"><div class="eyebrow">'+(battle.mode==='festival'?'FINAL AUDITION':'AUDITION BATTLE')+' · TURN '+(battle.turn+1)+' / '+battle.turnCount+'</div><h2>'+turnLabel+'ターン</h2><p>手札は全分野からランダム。ターンの分野に関係なく、好きなカードを選べるよ。'+(battle.maxPlaysThisTurn>1?'このターンは2枚使える！':'')+'</p></div><div class="live-stage"><div class="eyebrow">LIVE BATTLE · VS RINNE</div><h2>スポットライトは、誰のもの？</h2><p>'+battle.turnCount+'ターンの合計スコアで勝負。ライバルのスコアは固定。</p><div class="live-metrics"><div class="live-metric"><small>あなた</small><strong>'+battle.player+'</strong></div><div class="live-metric"><small>凛音</small><strong>'+battle.rival+'</strong></div><div class="live-metric"><small>コンボ</small><strong>'+battle.combo+'x</strong></div></div>'+effect+'<div class="performance-options">'+battle.hand.map((c,i)=>'<button class="performance-card '+(battle.selectedCardIndex===i?'card-selected':'')+'" data-play-card="'+i+'" '+(battle.cardSelectionPending?'disabled':'')+' aria-pressed="'+(battle.selectedCardIndex===i?'true':'false')+'"><span class="picon">'+c.icon+'</span><strong>'+c.name+'</strong><small>'+LIVE_CARD_LABELS[c.type]+' · 基礎 '+c.base+'pt<br>'+c.desc+'</small></button>').join('')+'</div><div class="live-log" id="battleLog">'+esc(battle.log||'手札から1枚選ぼう。')+'</div>'+(battle.waiting?'<button class="primary wide" data-next-turn>'+(battle.turn>=battle.turnCount-1?'結果を見る →':'次のターンへ →')+'</button>':'')+'</div><button class="secondary production-menu-button" data-open-production-menu>メニュー ☰</button></div>';
   return;
  }
  if(battle&&battle.finished){
@@ -422,7 +421,7 @@ function setBattleEffect(icon,title,detail){
 }
 function prepareBattleTurn(){
  const type=liveTurnType(battle.turn);battle.turnType=type;battle.playsThisTurn=0;battle.maxPlaysThisTurn=1;
- battle.hand=drawHand(battle.turn);battle.drawAnimationPending=true;
+ battle.hand=drawHand(battle.turn);battle.selectedCardIndex=-1;battle.cardSelectionPending=false;
  if(type==='charm'&&state.idol==='reika'&&!battle.reikaSkillUsed){
   battle.hand.push({name:'完璧主義',type:'charm',icon:'🦋',base:15,desc:'基礎15pt。30%の確率でさらに+5pt。使用すると、このターンにもう1枚使える。',special:'reika'});
   battle.maxPlaysThisTurn=2;battle.reikaSkillUsed=true;
@@ -449,6 +448,15 @@ function startLive(isFestival=false){
  save();sfx('live');renderLive();
 }
 function playCard(i){
+ if(!battle||battle.finished||battle.waiting||battle.cardSelectionPending)return;
+ const activeBattle=battle;
+ if(!activeBattle.hand[i])return;
+ activeBattle.cardSelectionPending=true;
+ activeBattle.selectedCardIndex=i;
+ renderLive();
+ setTimeout(()=>{if(battle!==activeBattle)return;activeBattle.cardSelectionPending=false;resolvePlayCard(i);},280);
+ }
+ function resolvePlayCard(i){
  if(!battle||battle.finished||battle.waiting)return;
  const c=battle.hand[i];if(!c)return;
  const stat=state.stats[c.type]||0;
