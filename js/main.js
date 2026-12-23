@@ -606,25 +606,26 @@ function handleDeveloperAction(action){
 }
 
 let dynamicDelegateBound=false;
+let dynamicDelegateBound=false;
 function bindDynamic(){
- const boundButtons=new WeakSet();
- function bindButton(button){
-  if(!button||boundButtons.has(button))return;
-  boundButtons.add(button);
-  button.addEventListener('click',e=>{
-   const target=e.target instanceof Element?e.target:e.target?.parentElement;
-   const nav=button.matches('[data-screen]')?button:null;
-   if(nav){
-    if(nav.hidden||nav.disabled||(state?.productionActive&&!developerMode&&!['plan','live'].includes(nav.dataset.screen))||nav.hasAttribute('data-production-nav')&&!(typeof state !== 'undefined' && state && state.productionActive)){syncProductionNavigation();return;}
-    e.preventDefault();
-    showScreen(nav.dataset.screen);return;
-   }
-   const b=button;
+ if(dynamicDelegateBound)return;
+ dynamicDelegateBound=true;
+ document.addEventListener('click',event=>{
+  const b=event.target instanceof Element?event.target.closest('button,[data-screen]'):null;
+  if(!b)return;
+  if(b.matches('.idol-pick')&&$('setupOverlay')?.contains(b)){
+   document.querySelectorAll('#setupOverlay .idol-pick').forEach(item=>item.classList.toggle('selected',item===b));
+   renderCostumeChoices();return;
+  }
+  if(b.id==='beginGame'&&$('setupOverlay')?.contains(b)){
+   event.preventDefault();startStorySafely();return;
+  }
+  if(b.matches('[data-screen]')){
+   if(b.hidden||b.disabled||(state?.productionActive&&!developerMode&&!['plan','live'].includes(b.dataset.screen))||b.hasAttribute('data-production-nav')&&!(state&&state.productionActive)){syncProductionNavigation();return;}
+   event.preventDefault();showScreen(b.dataset.screen);return;
+  }
    if(b.hasAttribute('data-day-live')||b.hasAttribute('data-next-day')){const m=$('dayEndModal');if(m)m.remove();if(b.hasAttribute('data-day-live')){showScreen('live');renderLive();}else nextDay();return;}
-   if(b.dataset.eventChoice!==undefined){chooseEvent(Number(b.dataset.eventChoice));return;}
-   const main=$('gameMain');
    if(b.id==='developerModeToggle'||b.id==='developerModeToggleSetup'){toggleDeveloperMode();return;}if(b.dataset.devAction){handleDeveloperAction(b.dataset.devAction);return;}
-   if(!main?.contains(b))return;
    if(b.hasAttribute('data-open-production-menu')){openProductionMenu();return;}if(b.hasAttribute('data-retire-production')){retireProduction();return;}if(b.hasAttribute('data-return-home')){if(state?.productionActive){toast('育成メニューからリタイアしてね。');return;}state.ending=false;battle=null;pendingEvent=null;save();syncProductionNavigation();showScreen('home');return;}if(b.dataset.go){showScreen(b.dataset.go);return;}if(b.dataset.prepIdol||b.dataset.prepItem){}if(b.hasAttribute('data-start-production')){openProductionPreparation();return;}if(b.dataset.homeIdol){localStorage.setItem(developerMode?DEV_HOME_IDOL_KEY:HOME_IDOL_KEY,b.dataset.homeIdol);state.homeLineIndex=0;renderHome();return;}if(b.hasAttribute('data-close-prep')){$('productionPrepOverlay').classList.remove('show');return;}if(b.hasAttribute('data-confirm-production')){startProduction();return;}if(b.hasAttribute('data-home-line')){state.homeLineIndex=((state.homeLineIndex||0)+1)%3;renderHome();return;}
   if(b.dataset.lessonApproach){if(!state.productionActive){toast('活動開始後にレッスンできるよ。');return;}useAction(b.dataset.lessonApproach);return;}if(b.dataset.action){if(!state.productionActive){toast('活動開始後にレッスンできるよ。');return;}useAction('steady');return;}if(b.dataset.supportCard!==undefined){if(state.lessonPhase!=='support')return;const card=state.supportHand?.[Number(b.dataset.supportCard)];if(card){applySupportCard(card);toast(card.name+'でサポートしたよ！');}return;}if(b.dataset.openUpgrade){const panel=$('screen-upgrade').querySelector('[data-upgrade-panel="'+b.dataset.openUpgrade+'"]');if(panel)panel.hidden=!panel.hidden;return;}if(b.dataset.upgradeLesson){const k=b.dataset.upgradeLesson;state.lessonLevels=state.lessonLevels||{vocal:1,dance:1,charm:1};const lv=state.lessonLevels[k]||1;const cost=100*lv;if(lv>=10||state.money<cost){toast('お金が足りないか、最大レベルだよ。');return;}state.money-=cost;state.lessonLevels[k]=lv+1;save();renderUpgrade();renderPlan();toast(statName(k)+'レッスン Lv.'+(lv+1)+'！');return;}if(b.hasAttribute('data-upgrade-ex')){const lv=Number(state.exLessonLevel)||0,cost=200*(lv+1);if(!exLessonUnlocked()||lv>=10||state.money<cost){toast('EXレッスンを強化できないよ。');return;}state.money-=cost;state.exLessonLevel=lv+1;save();renderUpgrade();renderPlan();toast('EXレッスン Lv.'+(lv+1)+'！ 全能力の成長量が上がったよ。');return;}
   if(b.dataset.claimMission){claimMission(b.dataset.claimMission);return;}if(b.hasAttribute('data-claim-login')){claimLogin();return;}if(b.hasAttribute('data-read-prologue')){showPrologue('story');return;}
@@ -638,23 +639,7 @@ function bindDynamic(){
   if(b.hasAttribute('data-gacha-rates')){const panel=$('gachaRatesPanel');if(panel){panel.hidden=!panel.hidden;b.setAttribute('aria-expanded',String(!panel.hidden));b.textContent=panel.hidden?'提供割合':'提供割合を閉じる';}return;}if(b.hasAttribute('data-gacha')){pullGacha();return;}
   if(b.hasAttribute('data-buy-ticket')){if(state.jewels<35)return;state.jewels-=35;state.tickets=(state.tickets||0)+1;save();renderGacha();$('jewelCount').textContent=state.jewels;toast('チケットを1枚交換したよ！');return;}
   if(b.hasAttribute('data-restart')){resetToSetup();return;}
-  },false);
- }
- function bindButtons(root){
-  if(!root)return;
-  if(root.matches?.('button'))bindButton(root);
-  root.querySelectorAll?.('button').forEach(bindButton);
- }
- // Bind existing controls individually, then bind each newly-created button as it appears.
- bindButtons(document);
- if(typeof MutationObserver!=='undefined'&&document.body){
-  const observer=new MutationObserver(records=>{
-   records.forEach(record=>record.addedNodes.forEach(node=>{
-    if(node.nodeType===1)bindButtons(node);
-   }));
-  });
-  observer.observe(document.body,{childList:true,subtree:true});
- }
+ },false);
 }
 function chooseStory(i){if(!state.productionActive){toast('活動中にストーリーを進められるよ。');return;}const s=nextStoryText();if(state.storySeen.includes(state.storyIndex))return;const c=s.choices[i];if(!c)return;const key=c[1];if(key==='bold'){state.stats.vocal=clamp(state.stats.vocal+3);state.stats.charm=clamp(state.stats.charm+2);addLog('🔥','物語で強気な選択。歌唱力 +3、表現力 +2。');}else if(key==='kind'){state.stats.bond=clamp(state.stats.bond+4);state.stats.charm=clamp(state.stats.charm+2);addLog('♡','物語で思いやりを選んだ。絆 +4、表現力 +2。');}else if(key==='team'){state.stats.bond=clamp(state.stats.bond+3);state.jewels+=5;addLog('✦','仲間と作戦を立てた。絆 +3、ジュエル +5。');}else if(['vocal','dance','charm'].includes(key)){state.stats[key]=clamp(state.stats[key]+5);addLog('✦','オーディションの作戦を決めた。'+statName(key)+' +5。');}state.storySeen.push(state.storyIndex);missionProgress('story');save();renderStory();renderHome();toast('選択を記録したよ。結果はステータスに反映！');sfx('card');}
 function resetToSetup(){if(developerMode){if(!confirm('テスト用データだけを初期状態に戻す？通常のセーブデータには影響しないよ。'))return;state=freshState(state?.fairyName||state?.name||'ルミ',state?.idol||'mirai');state.prologueSeen=true;state.productionActive=true;state.actions=2;save();battle=null;pendingEvent=null;renderDeveloperScreens('plan');toast('テスト用データを初期化したよ。');return;}if(state&&state.ending){const old=state;const next=freshState(old.name,old.idol);next.productionActive=false;next.money=old.money||0;next.tickets=Math.max(1,old.tickets||0);next.jewels=old.jewels||0;next.closet=[...new Set(old.closet||['uniform'])];next.equipped=old.equipped||'uniform';next.costumeCoins=Number(old.costumeCoins)||0;next.lessonLevels={...(old.lessonLevels||{vocal:1,dance:1,charm:1})};next.exLessonLevel=Number(old.exLessonLevel)||0;next.runCount=(old.runCount||0)+1;next.lifetimeFans=(old.lifetimeFans||0)+(old.fans||0);next.logs=[{icon:'↻',text:'周回 '+next.runCount+' 開始！育成・衣装・所持品を引き継いだ。'}];state=next;battle=null;pendingEvent=null;save();document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));$('setupOverlay').classList.remove('show');renderHome();renderPlan();renderStory();renderLive();renderCloset();showScreen('home');toast('育成を引き継いで周回 '+state.runCount+' 開始！');return;}if(!confirm('セーブデータを消して最初から始める？'))return;localStorage.removeItem(SAVE_KEY);localStorage.removeItem(ACTIVE_IDOL_KEY);localStorage.removeItem(FAIRY_META_KEY);['mirai','reika','komugi'].forEach(id=>localStorage.removeItem(idolSaveKey(id)));localStorage.removeItem(SAVE_KEY+'-fairy-name');localStorage.removeItem(SAVE_KEY+'-first-idol');state=null;battle=null;pendingEvent=null;document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));$('setupOverlay').classList.add('show');$('playerName').value='ひかり';document.querySelectorAll('.idol-pick').forEach(b=>b.classList.toggle('selected',b.dataset.idol==='mirai'));}
@@ -781,12 +766,31 @@ window.EtoileGame = {
  }
 };
 function boot(){
- bindSetupControls();
- const eventOverlay=$('eventOverlay');if(eventOverlay){eventOverlay.classList.remove('show');eventOverlay.hidden=true;}
- const prepOverlay=$('productionPrepOverlay');if(prepOverlay)prepOverlay.classList.remove('show');
- state=loadState();updateDeveloperButton();if(state&&typeof state.productionActive!=='boolean'){state.productionActive=false;save();}updateSoundButton();syncProductionNavigation();bindDynamic();
- if(state&&state.stats){if(!state.eventDays)state.eventDays=[];if(!state.fairyName||!state.prologueSeen){prepareIntro();return;}$('setupOverlay').classList.remove('show');if(state.ending){showFestivalEnding();}else{renderHome();renderPlan();renderStory();renderLive();renderCloset();showScreen('home');}}
- else{prepareIntro();}
+ bindDynamic();
+ try{
+  const eventOverlay=$('eventOverlay');if(eventOverlay){eventOverlay.classList.remove('show');eventOverlay.hidden=true;}
+  const prepOverlay=$('productionPrepOverlay');if(prepOverlay)prepOverlay.classList.remove('show');
+  state=loadState();
+  if(state&&state.stats){
+   if(typeof state.prologueSeen==='undefined')state.prologueSeen=true;
+   if(!state.eventDays)state.eventDays=[];
+   if(typeof state.productionActive!=='boolean')state.productionActive=false;
+   save();
+   updateDeveloperButton();updateSoundButton();syncProductionNavigation();
+   if(state.ending){showFestivalEnding();}
+   else{renderHome();renderPlan();renderStory();renderLive();renderCloset();showScreen('home');}
+   $('setupOverlay')?.classList.remove('show');
+   return;
+  }
+  updateDeveloperButton();updateSoundButton();syncProductionNavigation();
+  prepareIntro();
+ }catch(error){
+  console.error('[Etoile Academy] boot failed:',error);
+  if(state&&state.stats){
+   try{$('setupOverlay')?.classList.remove('show');renderHome();showScreen('home');}
+   catch(renderError){console.error('[Etoile Academy] fallback render failed:',renderError);}
+  }else{$('setupOverlay')?.classList.add('show');}
+ }
 }
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',boot,{once:true});}else{boot();}
 })();
