@@ -37,9 +37,9 @@ function idolPortrait(id, extra=''){const x=idols[id];return ['mirai','reika','k
 const initialCostumeByIdol = {mirai:'starter-mirai',reika:'starter-reika',komugi:'starter-komugi'};
 const costumes = [
  {id:'uniform',name:'はじまりの制服',emoji:'🎀',rarity:'N',desc:'基本の衣装。どんな一日にも似合う。',bonus:0},
- {id:'starter-mirai',name:'淡恋チェリー',emoji:'🍒',rarity:'SSR',desc:'ボーカルカードの獲得ポイント +5。',bonus:0,owner:'mirai'},
+ {id:'starter-mirai',name:'淡恋チェリー',emoji:'🍒',rarity:'SSR',desc:'オーディション開始時、ボーカルスキルカードの獲得点 +5。さらにボーカルターン開始時、手札のボーカルスキルカードの獲得点 +5（2回まで）。上昇は永続。',bonus:0,owner:'mirai'},
  {id:'starter-reika',name:'蝶の舞',emoji:'🦋',rarity:'SSR',desc:'ビジュアルターンに「完璧主義」を手札へ生成。基礎15点、30%でさらに+5点。使用数+1。1回だけ。',bonus:0,owner:'reika'},
- {id:'starter-komugi',name:'輝く向日葵ワンピース',emoji:'🌻',rarity:'SSR',desc:'ダンスカードのみ毎ターン+2点（累計+20点まで）。最終ターンはさらに+2点。',bonus:0,owner:'komugi'},
+ {id:'starter-komugi',name:'輝く向日葵ワンピース',emoji:'🌻',rarity:'SSR',desc:'毎ターン開始時、ダンススキルカードの獲得点 +2（累計+20まで）。最終ターンはさらに +2。',bonus:0,owner:'komugi'},
  {id:'starlight',name:'スターライト',emoji:'🌟',rarity:'R',desc:'歌の評価が少し上がるステージ衣装。',bonus:2},
  {id:'moon',name:'ムーンリット',emoji:'🌙',rarity:'SR',desc:'集中力が増す夜色の衣装。',bonus:4},
  {id:'crown',name:'プリズムクラウン',emoji:'👑',rarity:'SSR',desc:'大舞台で伝説を作る特別な衣装。',bonus:7},
