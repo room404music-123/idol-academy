@@ -386,7 +386,7 @@ function useAction(approach='steady'){
  setTimeout(()=>offerDayEnd(),450);
 }
 function offerDayEnd(){if(state.ending||!state.productionActive||state.day>=7)return;const existing=document.querySelector('#dayEndModal');if(existing)return;const modal=document.createElement('div');modal.id='dayEndModal';modal.className='overlay show';modal.innerHTML='<div class="modal event-modal"><div class="eyebrow">DAY '+state.day+' COMPLETE</div><h2>今日の活動、おつかれさま！</h2><p class="modal-lead">体力 '+state.trainingStamina+' / '+trainingStaminaMax()+' · 準備ポイント '+(state.prepPoints||0)+'</p><div class="choice-stack"><button class="primary" data-next-day>次の日へ →</button><button class="secondary" data-close-day-end>画面に戻る</button></div></div>';document.body.appendChild(modal);}
-function nextDay(){if(!state.productionActive||state.day>=6)return;const m=$('dayEndModal');if(m)m.remove();state.day++;beginDay();}
+function nextDay(){if(!state.productionActive||state.day>=7)return;const m=$('dayEndModal');if(m)m.remove();state.day++;beginDay();}
 function showFestivalEnding(){
  state.productionActive=false;state.ending=true;
  const hasFestivalResult=Number.isFinite(state.festivalScore)&&Number.isFinite(state.festivalRivalScore);
